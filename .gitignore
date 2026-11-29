@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Large data and model files
+dataset/
+hf_dataset/
+*.keras
+*.h5
+
+# Generated / temporary
+evaluation/
+tmp_*/
+
+# Keep the app's published model; exclude other large model artifacts
+model/*.keras
+!model/food_model.keras
+model/backup/
+

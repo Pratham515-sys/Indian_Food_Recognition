@@ -1,0 +1,14 @@
+tensorflow
+numpy
+pandas
+streamlit
+plotly
+Pillow
+gTTS
+scikit-learn
+# Second-opinion check in the app (CLIP); the app still runs without these
+torch
+transformers
+# Only needed for the dataset helper scripts
+datasets
+icrawler
