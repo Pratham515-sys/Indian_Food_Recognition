@@ -167,7 +167,7 @@ def verify_citation_order(texts_in_order, total_refs: int):
 def build_pdf(repo_url: str):
     st = make_styles()
 
-    TITLE_H = 1.22 * inch
+    TITLE_H = 0.78 * inch
     BODY_H_P1 = PAGE_H - MARGIN_T - MARGIN_B - TITLE_H - 0.08 * inch
     BODY_H_FULL = PAGE_H - MARGIN_T - MARGIN_B
 
@@ -210,7 +210,6 @@ def build_pdf(repo_url: str):
         pagesize=letter,
         leftMargin=MARGIN_L, rightMargin=MARGIN_R, topMargin=MARGIN_T, bottomMargin=MARGIN_B,
         title="Dish Recognition and Calorie Estimation Using Indian Food Images",
-        author="M Pratham",
     )
     doc.addPageTemplates([pt_first, pt_top_t1, pt_twocol, pt_top_f3])
 
@@ -224,8 +223,6 @@ def build_pdf(repo_url: str):
 
     # ---- PAGE 1 HEADER ----
     story.append(P("Dish Recognition and Calorie Estimation Using<br/>Indian Food Images", "title"))
-    story.append(P("M Pratham", "author"))
-    story.append(P("Department of Master of Computer Applications, NMAM Institute of Technology, Nitte (Deemed to be University), Karkala, India (USN: NN25MCA066)", "affil"))
     story.append(FrameBreak())
     story.append(NextPageTemplate("TopTableI"))
 
@@ -245,11 +242,6 @@ def build_pdf(repo_url: str):
     abs_words = len(re.sub(r"<[^>]+>", "", abs_text).replace("Abstract—", "").split())
     print(f"PDF Abstract word count: {abs_words}")
     story.append(P(abs_text, "abstract"))
-    story.append(P(
-        "<i>Index Terms</i>—Indian food recognition, calorie estimation, MobileNetV2, transfer learning, selective classification, "
-        "out-of-distribution rejection, nutritional lookup, Streamlit.",
-        "keywords",
-    ))
 
     story.append(P("I. INTRODUCTION", "h1"))
     story.append(P(

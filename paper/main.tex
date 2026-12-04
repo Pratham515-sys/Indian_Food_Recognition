@@ -29,20 +29,13 @@
 
 \title{Dish Recognition and Calorie Estimation Using Indian Food Images}
 
-\author{\IEEEauthorblockN{M Pratham}
-\IEEEauthorblockA{\textit{Department of Master of Computer Applications}\\
-\textit{NMAM Institute of Technology, Nitte (Deemed to be University)}\\
-Karkala, Karnataka, India \quad (USN: NN25MCA066)}}
+\author{}
 
 \maketitle
 
 \begin{abstract}
 Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food class (\textit{other}) and calorie estimation via per-100\,g nutrition lookup, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502/713/535 split). On the test set, the deployed full-schedule run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency; under a lighter reduced schedule, MobileNetV2 averages 81.93$\pm$1.45\% (3 seeds) vs.\ EfficientNetB3 (85.79\%, 292.7\,ms), ResNet50 (84.67\%, 204.2\,ms), and 224$\times$224 InceptionV3 (81.68\%, 265.5\,ms), giving 2.0--2.9$\times$ lower CPU latency. A 0.75 threshold yields 94.03\% selective accuracy at 78.32\% coverage, 4.33\% MS~COCO non-food FAR, and 26.0\% Food-101 near-OOD FAR. Lookup values are audited against INDB; code, queries, and manifests are at \url{\RepoURL}.
 \end{abstract}
-
-\begin{IEEEkeywords}
-Indian food recognition, calorie estimation, MobileNetV2, transfer learning, selective classification, out-of-distribution rejection, nutritional lookup, Streamlit.
-\end{IEEEkeywords}
 
 \section{Introduction}
 Metabolic noncommunicable diseases (NCDs) impose a large health burden in India: the ICMR-INDIAB-17 national survey across 113,043 adults reported weighted prevalences of 11.4\% for diabetes, 15.3\% for prediabetes, 28.6\% for generalized obesity, and 39.5\% for abdominal obesity~\cite{anjana2023icmr}, echoing WHO findings that diet is a key modifiable NCD risk factor~\cite{who2018ncd}. Because manual meal logging is slow and unreliable, automated image-based dietary tools offer a practical alternative.
