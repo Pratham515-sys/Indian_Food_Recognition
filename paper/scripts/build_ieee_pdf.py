@@ -404,9 +404,11 @@ def build_pdf(repo_url: str):
         "backbone for up to 25 epochs (lr = 10<super>-3</super>, EarlyStopping patience 5, ReduceLROnPlateau patience 3) "
         "and (2) unfreezing the top 20 layers for up to 30 epochs (lr = 10<super>-5</super>, patience 7), checkpointing "
         "best validation accuracy. Same-split ResNet50 [7], EfficientNetB3 [8], and InceptionV3 [9] baselines share the "
-        "identical head, 6,502/713/535 split, 224 × 224 input size, augmentation, class weights, and two-stage schedule. All models are trained and benchmarked "
-        "on a CPU-only Windows workstation (Intel64 CPU; single-image latency measured on <font face='Courier'>/CPU:0</font> "
-        "via 10 warm-ups and 100 timed runs at batch size 1; logs archived in <font face='Courier'>paper/baseline_training_logs.txt</font>)."
+        "identical head, 6,502/713/535 split, 224 × 224 input size, augmentation, class weights, and two-stage schedule. All "
+        "Table II models were trained and benchmarked locally on a CPU-only Windows workstation (Intel64 CPU; single-image "
+        "latency measured on <font face='Courier'>/CPU:0</font> via 10 warm-ups and 100 timed runs at batch size 1; logs "
+        "archived in <font face='Courier'>paper/baseline_training_logs.txt</font>; an optional Colab GPU notebook is "
+        "included solely for faster re-replication)."
     ))
 
     story.append(P("B. Selective Rejection, Nutrition Lookup, and Deployment", "h2"))
@@ -443,9 +445,11 @@ def build_pdf(repo_url: str):
     story.append(P(
         "Table II reports same-split test accuracy, macro-F1, parameter counts, and CPU latency (single run each). "
         "MobileNetV2 achieves accuracy comparable to EfficientNetB3 and ResNet50 (differences within the 95% confidence "
-        "interval; single run each) and exceeds standardized 224 × 224 InceptionV3 (81.68%, macro-F1 0.811; InceptionV3 "
-        "natively targets 299 × 299) at 2.0–2.9× lower CPU latency (102.2 ms vs. 204.2–292.7 ms) and 4.5–9.8× fewer "
-        "parameters (2.43M vs. 10.99–23.86M)."
+        "interval; single run each) and exceeds standardized 224 × 224 InceptionV3 (81.68%, macro-F1 0.811) at 2.0–2.9× "
+        "lower CPU latency (102.2 ms vs. 204.2–292.7 ms) and 4.5–9.8× fewer parameters (2.43M vs. 10.99–23.86M). We keep "
+        "all four Table II models at identical 224 × 224 inputs (excluding native 299 × 299 InceptionV3) so accuracy and "
+        "CPU latency isolate architecture rather than input resolution; native 299 × 299 training would likely narrow "
+        "InceptionV3’s accuracy gap at higher CPU latency."
     ))
 
     t2_data = [

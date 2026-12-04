@@ -19,6 +19,10 @@ paper/revised_paper.html
 *.pptx
 /fig2.png
 /fig3_risk_coverage.png
+/Mini_Project_Report.docx
+/Mini_Project_Report.pdf
+/Expo_Revision_Sheet.pdf
+/kiran_Research_Papaer.pdf
 
 # Keep the app's published model; exclude other large model artifacts
 model/*.keras

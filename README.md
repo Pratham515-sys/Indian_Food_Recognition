@@ -83,12 +83,15 @@ MyFitnessPal, HealthifyMe and FatSecret.
 
 All paper figures, tables, audits, and Overleaf-ready IEEE LaTeX sources live in `paper/`:
 
-- `paper/main.tex` & `paper/references.bib` — IEEEtran two-column manuscript with 28 verified references
-- `paper/dataset_manifest.csv` — Complete 7,750-image manifest (`relative_path`, `split`, `class`, `sha256`, `width`, `height`)
-- `paper/audit_results.json` — Reconciled 535-image test metrics, Wilson & 10,000-resample bootstrap 95% CIs, confusion matrix, duplicate audit, and MS COCO val2017 threshold sweep
-- `paper/nutrition_validation.csv` — Per-100g energy validation against the Indian Nutrient Databank (INDB 2024)
-- `paper/colab_baselines_and_seeds.ipynb` — 1-click Google Colab T4 GPU notebook for same-split ResNet50, EfficientNetB3, and multi-seed MobileNetV2 runs
-- `paper/scripts/run_full_audit.py`, `paper/scripts/generate_figures.py`, `paper/scripts/apply_colab_results.py` — End-to-end reproducible evaluation, plotting, and local CPU latency benchmarking
-- `paper/README_OVERLEAF_AND_COLAB.md` — Step-by-step instructions to run Colab and compile the IEEE PDF on Overleaf
+- `Indian_Food_Recognition_Revised_Paper.pdf` — Final 4-page IEEE two-column manuscript (`Dish Recognition and Calorie Estimation Using Indian Food Images`)
+- `paper/main.tex` & `paper/references.bib` — IEEEtran two-column LaTeX source with **24 verified references** (packaged in `paper/overleaf_upload.zip`)
+- `paper/dataset_manifest.csv` — Complete 7,750-image metadata manifest (`relative_path`, `split`, `class`, `sha256`, `width`, `height`); raw third-party images are not redistributed
+- `paper/crawler_queries.csv` — Exact Bing Image Crawler queries used for minority classes and the `other` class
+- `paper/audit_results.json` & `paper/extra_audits.json` — Reconciled 535-image test metrics, Wilson & 10,000-resample bootstrap 95% CIs, confusion matrix, duplicate audit, 524-image dedup check, MS COCO val2017 far-OOD sweep, and Food-101 near-OOD sweep
+- `paper/baseline_training_logs.txt` & `paper/baselines_cpu_summary.csv` — Training and single-image CPU latency logs for all four Table II models (**MobileNetV2 85.79%**, **EfficientNetB3 85.79%**, **ResNet50 84.67%**, **InceptionV3 81.68%** at standardized `224×224` on the exact `6,502 / 713 / 535` split) plus 3 auxiliary MobileNetV2 seeds. All Table II models were trained and latency-benchmarked locally on a CPU-only Windows 11 workstation via `model/train.py`, `paper/scripts/train_local_cpu_all.py`, and `paper/scripts/train_inceptionv3_baseline.py`
+- `paper/nutrition_validation.csv` — Per-100g energy validation against the Indian Nutrient Databank (INDB 2024 / May 2025 corrigendum)
+- `paper/colab_baselines_and_seeds.ipynb` — Optional Google Colab T4 GPU notebook for faster re-replication or future full-schedule multi-seed runs (not used for the published CPU Table II numbers)
+- `paper/README_OVERLEAF_AND_COLAB.md` — Instructions for compiling the IEEE PDF on Overleaf and reproducing experiments
+- `legacy/` — Archived early exploratory baseline scripts (excluded from the paper due to test-set checkpointing and non-uniform resolutions; see `legacy/README.md`)
 
-Future work: show a typical calorie range per dish and estimate portion size from the image.
+Future work: deduplicate splits prior to training with 5 full-schedule seeds, expand to 50 regional Indian dishes, and estimate portion size from the image.
