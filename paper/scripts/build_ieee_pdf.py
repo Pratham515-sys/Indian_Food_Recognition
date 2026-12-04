@@ -209,7 +209,7 @@ def build_pdf(repo_url: str):
         str(OUT_PDF),
         pagesize=letter,
         leftMargin=MARGIN_L, rightMargin=MARGIN_R, topMargin=MARGIN_T, bottomMargin=MARGIN_B,
-        title="Indian Food Image Recognition with Per-100 g Nutrition Lookup Using MobileNetV2",
+        title="Dish Recognition and Calorie Estimation Using Indian Food Images",
         author="M Pratham",
     )
     doc.addPageTemplates([pt_first, pt_top_t1, pt_twocol, pt_top_f3])
@@ -223,7 +223,7 @@ def build_pdf(repo_url: str):
     story = []
 
     # ---- PAGE 1 HEADER ----
-    story.append(P("Indian Food Image Recognition with Per-100 g<br/>Nutrition Lookup Using MobileNetV2", "title"))
+    story.append(P("Dish Recognition and Calorie Estimation Using<br/>Indian Food Images", "title"))
     story.append(P("M Pratham", "author"))
     story.append(P("Department of Master of Computer Applications, NMAM Institute of Technology, Nitte (Deemed to be University), Karkala, India (USN: NN25MCA066)", "affil"))
     story.append(FrameBreak())
@@ -233,8 +233,8 @@ def build_pdf(repo_url: str):
     safe_url = xml_escape(repo_url)
     abs_text = (
         "<i>Abstract</i>—Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India’s growing "
-        "diabetes and obesity burden. We present a CPU-deployable system that recognizes 16 Indian dishes plus a non-food "
-        "class (<i>other</i>) and looks up per-100 g nutrition values, using two-stage MobileNetV2 transfer learning on "
+        "diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food "
+        "class (<i>other</i>) and calorie estimation via per-100 g nutrition lookup, using two-stage MobileNetV2 transfer learning on "
         "7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches "
         "85.79% accuracy (95% Wilson CI: 82.58–88.50%) and 0.851 macro-F1 at 102.2 ms median CPU latency, comparable to "
         "EfficientNetB3 (85.79%, 292.7 ms) and ResNet50 (84.67%, 204.2 ms) and ahead of 224×224 InceptionV3 (81.68%, "
@@ -247,7 +247,7 @@ def build_pdf(repo_url: str):
     print(f"PDF Abstract word count: {abs_words}")
     story.append(P(abs_text, "abstract"))
     story.append(P(
-        "<i>Index Terms</i>—Indian food recognition, MobileNetV2, transfer learning, selective classification, "
+        "<i>Index Terms</i>—Indian food recognition, calorie estimation, MobileNetV2, transfer learning, selective classification, "
         "out-of-distribution rejection, nutritional lookup, Streamlit.",
         "keywords",
     ))

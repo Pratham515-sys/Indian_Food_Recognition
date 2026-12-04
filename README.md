@@ -1,4 +1,4 @@
-# Dish Recognition and Calorie Estimation using Indian Food Images
+# Dish Recognition and Calorie Estimation Using Indian Food Images
 
 Image-based recognition of 16 Indian dishes plus a non-food ("other") rejection class,
 using MobileNetV2 transfer learning, with a Streamlit app that shows nutrition per 100g.

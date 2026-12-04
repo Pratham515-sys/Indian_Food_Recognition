@@ -27,7 +27,7 @@
 
 \begin{document}
 
-\title{Indian Food Image Recognition with Per-100\,g Nutrition Lookup Using MobileNetV2}
+\title{Dish Recognition and Calorie Estimation Using Indian Food Images}
 
 \author{\IEEEauthorblockN{M Pratham}
 \IEEEauthorblockA{\textit{Department of Master of Computer Applications}\\
@@ -37,11 +37,11 @@ Karkala, Karnataka, India \quad (USN: NN25MCA066)}}
 \maketitle
 
 \begin{abstract}
-Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system that recognizes 16 Indian dishes plus a non-food class (\textit{other}) and looks up per-100\,g nutrition values, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency, comparable to EfficientNetB3 (85.79\%, 292.7\,ms) and ResNet50 (84.67\%, 204.2\,ms), and ahead of 224$\times$224 InceptionV3 (81.68\%, 265.5\,ms). A 0.75 confidence threshold yields 94.03\% selective accuracy at 78.32\% coverage, a 4.33\% false-accept rate on 300 external MS~COCO non-food images, and 26.0\% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, crawler queries, and split manifests are released at \url{\RepoURL}.
+Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food class (\textit{other}) and calorie estimation via per-100\,g nutrition lookup, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency, comparable to EfficientNetB3 (85.79\%, 292.7\,ms) and ResNet50 (84.67\%, 204.2\,ms), and ahead of 224$\times$224 InceptionV3 (81.68\%, 265.5\,ms). A 0.75 confidence threshold yields 94.03\% selective accuracy at 78.32\% coverage, a 4.33\% false-accept rate on 300 external MS~COCO non-food images, and 26.0\% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, crawler queries, and split manifests are released at \url{\RepoURL}.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Indian food recognition, MobileNetV2, transfer learning, selective classification, out-of-distribution rejection, nutritional lookup, Streamlit.
+Indian food recognition, calorie estimation, MobileNetV2, transfer learning, selective classification, out-of-distribution rejection, nutritional lookup, Streamlit.
 \end{IEEEkeywords}
 
 \section{Introduction}
