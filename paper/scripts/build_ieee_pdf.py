@@ -370,7 +370,7 @@ def build_pdf(repo_url: str):
 
     # ---- PAGE 2 TWO-COLUMN BODY ----
     story.append(KeepTogether([
-        scaled_img(FIG_DIR / "fig1_class_distribution.png", COL_W, 1.72 * inch),
+        scaled_img(FIG_DIR / "fig1_class_distribution.png", COL_W, 1.50 * inch),
         P("Fig. 1. Stacked per-class image counts across training (6,502), validation (713), and test (535) splits (mean = 456 images/class).", "fcap"),
     ]))
 
@@ -403,8 +403,9 @@ def build_pdf(repo_url: str):
         "<font face='Courier'>Dense(17, softmax)</font> (2.43M parameters). Training uses Adam in two stages: (1) frozen "
         "backbone for up to 25 epochs (lr = 10<super>-3</super>, EarlyStopping patience 5, ReduceLROnPlateau patience 3) "
         "and (2) unfreezing the top 20 layers for up to 30 epochs (lr = 10<super>-5</super>, patience 7), checkpointing "
-        "best validation accuracy. Same-split ResNet50 [7], EfficientNetB3 [8], and InceptionV3 [9] baselines share the "
-        "identical head, 6,502/713/535 split, 224 × 224 input size, augmentation, class weights, and two-stage schedule. All "
+        "best validation accuracy. Same-split ResNet50 [7], EfficientNetB3 [8], and InceptionV3 [9] share the same head, "
+        "6,502/713/535 split, 224 × 224 size, and class weights, using cached Stage 1 features (+2 augmented passes) and "
+        "early-stopped Stage 2 fine-tuning (≤12–15 epochs, patience 4). All "
         "Table II models were trained and benchmarked locally on a CPU-only Windows workstation (Intel64 CPU; single-image "
         "latency measured on <font face='Courier'>/CPU:0</font> via 10 warm-ups and 100 timed runs at batch size 1; logs "
         "archived in <font face='Courier'>paper/baseline_training_logs.txt</font>; an optional Colab GPU notebook is "
@@ -481,7 +482,7 @@ def build_pdf(repo_url: str):
     ))
 
     story.append(KeepTogether([
-        scaled_img(FIG_DIR / "fig2_confusion_matrix.png", COL_W, 3.00 * inch),
+        scaled_img(FIG_DIR / "fig2_confusion_matrix.png", COL_W, 2.82 * inch),
         P("Fig. 2. Reconciled 17-class confusion matrix for MobileNetV2 across all 535 held-out test images (459 correct; 85.79% accuracy).", "fcap"),
     ]))
 
