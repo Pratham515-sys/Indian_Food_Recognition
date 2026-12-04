@@ -308,11 +308,13 @@ def build_pdf(repo_url: str):
         "To test OOD rejection across two difficulty regimes, we assembled: (1) a <i>far-OOD</i> benchmark of 300 "
         "non-food images sampled deterministically (<font face='Courier'>seed=0</font>) from MS COCO val2017 [9] after "
         "excluding <i>food</i>, <i>kitchen</i>, <i>appliance</i>, and <i>dining table</i> annotations; and (2) a harder "
-        "<i>near-OOD</i> benchmark of 200 unsupported-cuisine images from the Food-101 [3] test split (distributed as "
-        "“validation” on Hugging Face; 20 images each from <i>pizza</i>, <i>hamburger</i>, <i>french fries</i>, "
-        "<i>sushi</i>, <i>spaghetti bolognese</i>, <i>caesar salad</i>, <i>ice cream</i>, <i>donuts</i>, <i>ramen</i>, "
-        "and <i>tacos</i>). Several selected classes share visual cues with our Indian dishes (e.g., <i>ice cream</i> vs. "
-        "<i>kulfi</i>, <i>donuts</i> vs. <i>jalebi</i>, <i>pizza</i> vs. <i>butter naan</i>), making this a realistic near-OOD test."
+        "<i>near-OOD</i> benchmark of 200 unsupported-cuisine images from the Food-101 [3] test split (distributed as the "
+        "“validation” split of <font face='Courier'>ethz/food101</font> on Hugging Face; 20 images each from <i>pizza</i>, "
+        "<i>hamburger</i>, <i>french fries</i>, <i>sushi</i>, <i>spaghetti bolognese</i>, <i>caesar salad</i>, <i>ice cream</i>, "
+        "<i>donuts</i>, <i>ramen</i>, and <i>tacos</i>). Several selected classes share visual cues with our Indian dishes "
+        "(e.g., <i>ice cream</i> vs. <i>kulfi</i>, <i>donuts</i> vs. <i>jalebi</i>, <i>pizza</i> vs. <i>butter naan</i>), "
+        "making this a realistic near-OOD test. A SHA-256 and perceptual dHash (≤ 4) check confirmed zero exact or "
+        "near-duplicate overlap between these 200 Food-101 images and all 7,750 dataset images."
     ))
 
     # Jump to Page 2 TopTableI
@@ -487,7 +489,7 @@ def build_pdf(repo_url: str):
         "exhibits <b>26.00%</b> FAR (52/200) at τ = 0.75 (14.50% at τ = 0.90). Notably, although the <i>other</i> class "
         "was trained on Bing-crawled Western food queries (pizza, burgers, pasta, sushi, sandwiches), it directly catches "
         "only 7.00% of Food-101 without thresholding—showing that limited negative queries do not generalize reliably to "
-        "unseen near-OOD cuisines and motivating our optional CLIP filter."
+        "unseen images of similar cuisines and motivating our optional CLIP filter."
     ))
 
     t3_data = [
