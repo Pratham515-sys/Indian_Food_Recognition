@@ -1,0 +1,79 @@
+{
+  "dedup_524": {
+    "overlap_count": 11,
+    "overlap_correct": 11,
+    "clean_test_count": 524,
+    "clean_test_correct": 448,
+    "clean_test_accuracy": 0.8549618320610687,
+    "clean_test_macro_f1": 0.8477060173824406
+  },
+  "near_ood_food101": {
+    "source": "Food-101 validation (10 unsupported Western/Asian dishes x 20 images)",
+    "classes": [
+      "pizza",
+      "hamburger",
+      "french_fries",
+      "sushi",
+      "spaghetti_bolognese",
+      "caesar_salad",
+      "ice_cream",
+      "donuts",
+      "ramen",
+      "tacos"
+    ],
+    "total_images": 200,
+    "pred_other_any_conf_fraction": 0.07,
+    "fars": {
+      "0.50": {
+        "false_accepts": 107,
+        "total": 200,
+        "far": 0.535
+      },
+      "0.55": {
+        "false_accepts": 94,
+        "total": 200,
+        "far": 0.47
+      },
+      "0.60": {
+        "false_accepts": 83,
+        "total": 200,
+        "far": 0.415
+      },
+      "0.65": {
+        "false_accepts": 70,
+        "total": 200,
+        "far": 0.35
+      },
+      "0.70": {
+        "false_accepts": 63,
+        "total": 200,
+        "far": 0.315
+      },
+      "0.75": {
+        "false_accepts": 52,
+        "total": 200,
+        "far": 0.26
+      },
+      "0.80": {
+        "false_accepts": 41,
+        "total": 200,
+        "far": 0.205
+      },
+      "0.85": {
+        "false_accepts": 35,
+        "total": 200,
+        "far": 0.175
+      },
+      "0.90": {
+        "false_accepts": 29,
+        "total": 200,
+        "far": 0.145
+      },
+      "0.95": {
+        "false_accepts": 20,
+        "total": 200,
+        "far": 0.1
+      }
+    }
+  }
+}

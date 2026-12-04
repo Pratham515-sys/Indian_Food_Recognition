@@ -79,4 +79,16 @@ MyFitnessPal, HealthifyMe and FatSecret.
   on the recipe, oil, ghee and sugar used. That is why Google, ChatGPT and other apps can show
   slightly different numbers for the same dish.
 
+## Reproducibility & Research Paper Artifacts
+
+All paper figures, tables, audits, and Overleaf-ready IEEE LaTeX sources live in `paper/`:
+
+- `paper/main.tex` & `paper/references.bib` — IEEEtran two-column manuscript with 28 verified references
+- `paper/dataset_manifest.csv` — Complete 7,750-image manifest (`relative_path`, `split`, `class`, `sha256`, `width`, `height`)
+- `paper/audit_results.json` — Reconciled 535-image test metrics, Wilson & 10,000-resample bootstrap 95% CIs, confusion matrix, duplicate audit, and MS COCO val2017 threshold sweep
+- `paper/nutrition_validation.csv` — Per-100g energy validation against the Indian Nutrient Databank (INDB 2024)
+- `paper/colab_baselines_and_seeds.ipynb` — 1-click Google Colab T4 GPU notebook for same-split ResNet50, EfficientNetB3, and multi-seed MobileNetV2 runs
+- `paper/scripts/run_full_audit.py`, `paper/scripts/generate_figures.py`, `paper/scripts/apply_colab_results.py` — End-to-end reproducible evaluation, plotting, and local CPU latency benchmarking
+- `paper/README_OVERLEAF_AND_COLAB.md` — Step-by-step instructions to run Colab and compile the IEEE PDF on Overleaf
+
 Future work: show a typical calorie range per dish and estimate portion size from the image.

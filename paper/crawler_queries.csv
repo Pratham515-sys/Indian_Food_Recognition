@@ -1,0 +1,18 @@
+class,source_type,search_queries_or_provenance
+butter_naan,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+chai,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+chapati,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+chole_bhature,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+dal_makhani,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+dhokla,public_collection+bing_icrawler,"dhokla gujarati food; dhokla snack; steamed dhokla"
+idli,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+jalebi,public_collection+bing_icrawler,"jalebi indian sweet; jalebi dessert; crispy jalebi"
+kaathi_rolls,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+kadai_paneer,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+kulfi,public_collection,Indian Food Images Dataset (Kaggle / public collection)
+masala_dosa,public_collection+bing_icrawler,"masala dosa south indian; dosa sambar; crispy dosa"
+other,bing_icrawler,"mobile phone; laptop computer; car vehicle; dog animal; cat animal; pizza food; burger food; pasta food; sushi food; fried chicken; hot dog food; sandwich food; book object; chair furniture; table furniture; shoes clothing; flower nature; tree nature; building architecture; football sport; basketball sport; keyboard computer; television screen; bicycle vehicle; airplane vehicle; train vehicle"
+paani_puri,public_collection+bing_icrawler,"paani puri street food; golgappa pani puri; puchka indian food"
+pakode,public_collection+bing_icrawler,"pakode indian snack; pakora indian food; vegetable pakora"
+pav_bhaji,public_collection+bing_icrawler,"pav bhaji mumbai; pav bhaji street food; pav bhaji plate"
+samosa,public_collection+bing_icrawler,"indian samosa snack; samosa chutney; samosa plate"

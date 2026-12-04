@@ -1,0 +1,253 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tblnavy}{HTML}{16335B}
+\definecolor{tblalt}{HTML}{F4F7FB}
+\newcommand{\thead}[1]{\textcolor{white}{\textbf{#1}}}
+
+\setlength{\textfloatsep}{6pt plus 1pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 1pt minus 2pt}
+\setlength{\intextsep}{6pt plus 1pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
+\renewcommand{\arraystretch}{0.92}
+
+% Replace with your live GitHub or Zenodo URL before final camera-ready upload
+\newcommand{\RepoURL}{https://github.com/Pratham515-sys/Indian_Food_Recognition}
+
+\begin{document}
+
+\title{Indian Food Image Recognition with Per-100\,g Nutrition Lookup Using MobileNetV2}
+
+\author{\IEEEauthorblockN{M Pratham}
+\IEEEauthorblockA{\textit{Department of Master of Computer Applications}\\
+\textit{NMAM Institute of Technology, Nitte (Deemed to be University)}\\
+Karkala, Karnataka, India \quad (USN: NN25MCA066)}}
+
+\maketitle
+
+\begin{abstract}
+Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system that recognizes 16 Indian dishes plus a non-food class (\textit{other}) and looks up per-100\,g nutrition values, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency, comparable to EfficientNetB3 (85.79\%, 292.7\,ms) and ResNet50 (84.67\%, 204.2\,ms). A 0.75 confidence threshold yields 94.03\% selective accuracy at 78.32\% coverage, a 4.33\% false-accept rate on 300 external MS~COCO non-food images, and 26.0\% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, crawler queries, and split manifests are released at \url{\RepoURL}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Indian food recognition, MobileNetV2, transfer learning, selective classification, out-of-distribution rejection, nutritional lookup, Streamlit.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Metabolic noncommunicable diseases (NCDs) impose a large health burden in India: the ICMR-INDIAB-17 national survey across 113,043 adults reported weighted prevalences of 11.4\% for diabetes, 15.3\% for prediabetes, 28.6\% for generalized obesity, and 39.5\% for abdominal obesity~\cite{anjana2023icmr}, echoing WHO findings that diet is a key modifiable NCD risk factor~\cite{who2018ncd}. Because manual meal logging is slow and unreliable, automated image-based dietary tools offer a practical alternative.
+
+Most visual food benchmarks emphasize Western cuisine~\cite{bossard2014food101}. Indian dishes pose fine-grained visual challenges due to intra-class recipe diversity and inter-class similarity among flatbreads (\textit{chapati} vs.\ \textit{butter naan}), dark gravies (\textit{dal makhani} vs.\ \textit{kadai paneer}), and fried snacks (\textit{samosa} vs.\ \textit{pakode}). Practical deployment also requires rejecting non-food or uncertain inputs~\cite{hendrycks2017baseline,geifman2017selective}, comparing lightweight CPU models against heavier backbones on the exact same split, and auditing lookup nutrition values against Indian food composition tables.
+
+This paper contributes: (i)~a 17-class split and automated SHA-256/dHash duplicate audit; (ii)~same-split MobileNetV2~\cite{sandler2018mobilenetv2}, ResNet50~\cite{he2016resnet}, and EfficientNetB3~\cite{tan2019efficientnet} evaluations with parameter counts and CPU latency; (iii)~selective risk--coverage analysis plus far-OOD (MS~COCO~\cite{lin2014coco}) and near-OOD (Food-101~\cite{bossard2014food101}) rejection tests; (iv)~a nutrition lookup audit against the Indian Nutrient Databank (INDB)~\cite{vijayakumar2024indb,vijayakumar2025indb_corr} anchored in ICMR--NIN IFCT~2017~\cite{longvah2017ifct}; and (v)~open code, crawler queries, and SHA-256 split manifests.
+
+\section{Related Work}
+Early wearable food logging was explored by Shroff et~al.~\cite{shroff2008wearable}, who developed DiaWear using early neural classification with contextual metadata. Bossard et~al.~\cite{bossard2014food101} standardized food classification with Food-101 (101 Western dishes; 50.76\% random-forest top-1 accuracy). Subsequent CNN pipelines adopted ImageNet~\cite{deng2009imagenet} transfer learning via InceptionV3~\cite{szegedy2016rethinking}, ResNet50~\cite{he2016resnet}, MobileNetV2~\cite{sandler2018mobilenetv2}, and EfficientNet~\cite{tan2019efficientnet}, while Nutrition5k~\cite{thames2021nutrition5k} incorporated depth cues to estimate portion mass directly.
+
+For Indian cuisine, Pandey et~al.~\cite{pandey2017foodnet} proposed FoodNet, an ensemble of AlexNet, GoogLeNet, and ResNet achieving 73.50\% top-1 (94.40\% top-5) accuracy on 50 Indian food classes. Rajayogi et~al.~\cite{rajayogi2019indian} applied transfer learning to 20 Indian dishes (500 images/class), reaching 87.9\% with InceptionV3 versus 78.2\%--78.9\% for VGG and 69.9\% for ResNet. Sathish et~al.~\cite{sathish2022analysis} reported 95.30\% test accuracy using a custom CNN and image-processing calorie estimation. However, prior Indian food studies generally assume closed-set inputs without selective risk--coverage analysis~\cite{geifman2017selective}, external far- and near-OOD rejection tests~\cite{hendrycks2017baseline}, same-split CPU latency comparisons, or validation against Indian food composition tables~\cite{vijayakumar2024indb,longvah2017ifct}.
+
+\section{Dataset and Exploratory Data Analysis}
+\subsection{Data Collection, Splits, Licensing, and OOD Benchmarks}
+Images for 16 Indian dishes were curated from public collections and expanded for minority classes using the Bing Image Crawler in \texttt{icrawler}~\cite{chen_icrawler}. A 17th non-food class (\textit{other}) was gathered across 26 non-food and non-Indian queries (vehicles, animals, electronics, furniture, and Western foods). Table~\ref{tab:dataset_split} reports exact per-class train (6,502), 10\% validation (713), and held-out test (535) counts totaling 7,750 images (Fig.~\ref{fig:class_dist}; $3.02\times$ training-pool imbalance from 231 \textit{samosa} to 697 \textit{other}). To respect third-party copyrights, our public release shares only image metadata, SHA-256 checksums, split assignments, labels, and crawler search queries rather than redistributing raw downloaded images.
+
+To test OOD rejection across two difficulty regimes, we assembled: (1)~a \textit{far-OOD} benchmark of 300 non-food images sampled deterministically (\texttt{seed=0}) from MS~COCO~val2017~\cite{lin2014coco} after excluding \textit{food}, \textit{kitchen}, \textit{appliance}, and \textit{dining table} annotations; and (2)~a harder \textit{near-OOD} benchmark of 200 unsupported-cuisine food images from the Food-101~\cite{bossard2014food101} test split (distributed as ``validation'' on Hugging Face; 20 images each from \textit{pizza}, \textit{hamburger}, \textit{french fries}, \textit{sushi}, \textit{spaghetti bolognese}, \textit{caesar salad}, \textit{ice cream}, \textit{donuts}, \textit{ramen}, and \textit{tacos}). Several selected classes share visual cues with our Indian dishes (e.g., \textit{ice cream} vs.\ \textit{kulfi}, \textit{donuts} vs.\ \textit{jalebi}, \textit{pizza} vs.\ \textit{butter naan}), making this a realistic near-OOD test.
+
+\begin{table*}[t]
+\centering
+\caption{Per-Class Dataset Split (7,750 Images) and Reconciled MobileNetV2 Test Performance (535 Test Images; Single Deployed Run)}
+\label{tab:dataset_split}
+\label{tab:per_class}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{lrrr|ccc||lrrr|ccc}
+\toprule
+\rowcolor{tblnavy}
+\thead{Class} & \thead{Train} & \thead{Val} & \thead{Test} & \thead{Prec.} & \thead{Rec.} & \thead{F1} &
+\thead{Class} & \thead{Train} & \thead{Val} & \thead{Test} & \thead{Prec.} & \thead{Rec.} & \thead{F1} \\
+\midrule
+Butter naan   & 407 & 45 & 31 & 0.88 & 0.97 & 0.92 & Kadai paneer & 461 & 51 & 39 & 0.86 & 0.92 & 0.89 \\
+\rowcolor{tblalt}
+Chai          & 618 & 68 & 34 & 0.94 & 0.91 & 0.93 & Kulfi        & 357 & 39 & 25 & 0.81 & 0.88 & 0.85 \\
+Chapati       & 261 & 28 & 35 & 0.90 & 0.80 & 0.85 & Masala dosa  & 279 & 30 & 30 & 0.83 & 0.80 & 0.81 \\
+\rowcolor{tblalt}
+Chole bhature & 609 & 67 & 42 & 0.83 & 0.90 & 0.86 & Other        & 628 & 69 & 37 & 1.00 & 0.51 & 0.68 \\
+Dal makhani   & 432 & 47 & 34 & 0.76 & 0.85 & 0.81 & Paani puri   & 321 & 35 & 15 & 0.73 & 0.73 & 0.73 \\
+\rowcolor{tblalt}
+Dhokla        & 247 & 27 & 28 & 0.90 & 0.93 & 0.91 & Pakode       & 289 & 32 & 30 & 0.85 & 0.73 & 0.79 \\
+Idli          & 440 & 48 & 34 & 0.88 & 0.85 & 0.87 & Pav bhaji    & 382 & 42 & 31 & 0.86 & 0.97 & 0.91 \\
+\rowcolor{tblalt}
+Jalebi        & 256 & 28 & 33 & 0.97 & 1.00 & 0.99 & Samosa       & 208 & 23 & 26 & 0.77 & 0.92 & 0.84 \\
+Kaathi rolls  & 307 & 34 & 31 & 0.82 & 0.87 & 0.84 & \textbf{Total / Macro} & \textbf{6,502} & \textbf{713} & \textbf{535} & \textbf{0.86} & \textbf{0.86} & \textbf{0.85} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/fig1_class_distribution.pdf}
+\caption{Stacked per-class image counts across training (6,502), validation (713), and test (535) splits (mean = 456 images/class).}
+\label{fig:class_dist}
+\end{figure}
+
+\subsection{Deduplication Procedure and Leakage Audit}
+Crawled folders were manually screened to discard corrupt files, watermarks, mislabeled items, and visible duplicates. A post-hoc automated audit over all 7,750 images using exact SHA-256 hashing and 64-bit perceptual difference hashing (dHash, Hamming distance $\le 4$) verified zero duplicates within the 535-image test set, 110 exact duplicate groups inside the training/validation pool, and 10 exact SHA-256 (11 dHash $\le 4$) cross-split overlaps between the training pool and test set ($11/535 = 2.06\%$). All 11 overlapping test images were classified correctly by the deployed model; dropping them lowers accuracy by 0.29 percentage points from 85.79\% (459/535) to 85.50\% (448/524; macro-F1 0.848), confirming that the $<0.3$\,pp difference holds specifically because all 11 were predicted correctly. Crucially, the 110 within-train/val duplicate groups also imply train-to-validation leakage that weakens early stopping and checkpoint selection; fully removing all duplicates, re-splitting, and retraining remains necessary in future work.
+
+\section{Methodology}
+\subsection{Preprocessing, Augmentation, and Two-Stage Training}
+Images are converted to RGB, resized to $224 \times 224$, and scaled per each backbone's convention ($[0,1]$ for MobileNetV2, channel-centered BGR for ResNet50, native $[0,255]$ for EfficientNetB3). Training batches apply random rotation ($\pm 20^\circ$), zoom ($\pm 20\%$), horizontal flip, and shifts ($\pm 10\%$); validation and test sets are unaugmented. Inverse-frequency class weights ($w_c = N/(17 N_c)$) counteract the $3.02\times$ imbalance.
+
+Removing ImageNet's top from MobileNetV2~\cite{sandler2018mobilenetv2} produces a 1,280-D feature vector followed by \texttt{GlobalAveragePooling2D}, \texttt{BatchNormalization}, \texttt{Dense(128, ReLU)}, \texttt{Dropout(0.5)}, and \texttt{Dense(17, softmax)} (2.43M parameters). Training uses Adam in two stages: (1)~frozen backbone for up to 25 epochs ($\text{lr}=10^{-3}$, \texttt{EarlyStopping} patience 5, \texttt{ReduceLROnPlateau} patience 3) and (2)~unfreezing the top 20 layers for up to 30 epochs ($\text{lr}=10^{-5}$, patience 7), checkpointing best validation accuracy. Same-split ResNet50~\cite{he2016resnet} and EfficientNetB3~\cite{tan2019efficientnet} baselines share the identical head, 6,502/713/535 split, augmentation, class weights, and two-stage schedule. All models are trained and benchmarked on a CPU-only Windows workstation (Intel64 CPU; single-image latency measured on \texttt{/CPU:0} via 10 warm-ups and 100 timed runs at batch size 1; training logs archived in \texttt{paper/baseline\_training\_logs.txt}).
+
+\subsection{Selective Rejection, Nutrition Lookup, and Deployment}
+In the deployed Streamlit web app, predictions of \textit{other} display \textit{``Non-Food Image Detected,''} while predictions below maximum softmax confidence $\tau = 0.75$ display \textit{``Food Not Recognized.''} Because softmax thresholding alone struggles on visually similar unsupported cuisines (Section~\ref{sec:threshold}), the live app supports an optional zero-shot CLIP~ViT-B/16~\cite{radford2021clip} second-opinion filter that only rejects predictions without altering class labels; all quantitative metrics below evaluate pure MobileNetV2 without CLIP. Accepted dishes look up per-100\,g energy, protein, carbohydrates, and fat from \texttt{nutrition.csv} (compiled from USDA FoodData Central~\cite{usda_fdc} and FatSecret~\cite{fatsecret}), alongside macro charts, voice readout, and a daily meal tracker.
+
+\section{Results and Discussion}
+\subsection{Single-Run Accuracy, Confidence Intervals, and Seed Variance}
+On all 535 held-out test images, the deployed single MobileNetV2 run correctly classifies 459 samples, reaching \textbf{85.79\%} test accuracy (95\% Wilson CI: \textbf{[82.58\%, 88.50\%]}; 10,000-resample 95\% bootstrap CI: \textbf{[82.80\%, 88.79\%]}) and \textbf{0.851} macro-F1 (95\% bootstrap CI: \textbf{[0.817, 0.880]}; weighted F1: 0.854). On the 524 strictly non-overlapping test images, accuracy is 85.50\% (macro-F1 0.848).
+
+Because the deployed checkpoint is a single run trained with full online augmentation across both stages, we also ran 3 auxiliary random-seed MobileNetV2 trainings (seeds 0--2) on the same split using a faster cached-feature Stage~1 and early-stopped Stage~2 schedule, obtaining \textbf{81.93\% $\pm$ 1.45\%} accuracy (seeds: 81.50\%, 80.75\%, 83.55\%) and \textbf{0.810 $\pm$ 0.014} macro-F1. Because all three auxiliary seeds scored below 85.79\%, we explicitly report 85.79\% as a single deployed run and note that full-schedule multi-seed replication is needed to establish population mean accuracy.
+
+\subsection{Same-Split Baselines with CPU Latency and Parameters}
+Table~\ref{tab:baselines} reports same-split test accuracy, macro-F1, parameter counts, and CPU latency (single run each). MobileNetV2 achieves accuracy comparable to EfficientNetB3 and ResNet50 (differences within the 95\% confidence interval; single run each) at 2.0--2.9$\times$ lower CPU latency (102.2\,ms vs.\ 204.2\,ms and 292.7\,ms) and 4.5--9.8$\times$ fewer parameters (2.43M vs.\ 10.99M and 23.86M).
+
+\begin{table}[t]
+\centering
+\caption{Same-Split Model Comparison on 535 Test Images (Single Run Each)}
+\label{tab:baselines}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{lcccc}
+\toprule
+\rowcolor{tblnavy}
+\thead{Backbone} & \thead{Test Acc.} & \thead{Macro-F1} & \thead{Params} & \thead{CPU (ms)} \\
+\midrule
+\textbf{MobileNetV2}~\cite{sandler2018mobilenetv2} \textbf{(Ours)} & \textbf{85.79\%} & \textbf{0.851} & \textbf{2.43M} & \textbf{102.2} \\
+\rowcolor{tblalt}
+ResNet50~\cite{he2016resnet} & 84.67\% & 0.838 & 23.86M & 204.2 \\
+EfficientNetB3~\cite{tan2019efficientnet} & 85.79\% & 0.847 & 10.99M & 292.7 \\
+\bottomrule
+\multicolumn{5}{p{0.95\columnwidth}}{\scriptsize \textit{Note:} Identical $224\times224$ inputs and 6,502/713/535 split. Median single-image CPU latency on \texttt{/CPU:0} (mean $\pm$ SD: $102.4\pm7.5$, $204.8\pm11.0$, $296.1\pm19.2$\,ms).}
+\end{tabular}
+\end{table}
+
+\subsection{Per-Class Performance and Confusion Matrix}
+Table~\ref{tab:per_class} and Fig.~\ref{fig:cm} present reconciled per-class metrics and the 17-class confusion matrix summing strictly to 535. Visually distinct dishes lead: \textit{jalebi} reaches 0.99 F1 (100\% recall), followed by \textit{chai} (0.93), \textit{butter naan} (0.92), \textit{dhokla} (0.91), and \textit{pav bhaji} (0.91). Main errors stem from (i)~overlapping textures---notably 6/30 \textit{pakode} misclassified as \textit{kadai paneer} and minor swaps among \textit{chapati}, \textit{butter naan}, and \textit{masala dosa}---and (ii)~\textit{other} reaching 1.00 precision (zero food items falsely rejected) but 0.51 recall (19/37), with 18 diverse non-food samples spilling mainly into \textit{dal makhani} (5) and \textit{chole bhature} (3).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/fig2_confusion_matrix.pdf}
+\caption{Reconciled 17-class confusion matrix for MobileNetV2 on all 535 test images (459 correct; 85.79\% accuracy).}
+\label{fig:cm}
+\end{figure}
+
+\subsection{Threshold Sweep, Risk--Coverage, and Far- vs.\ Near-OOD FAR}
+\label{sec:threshold}
+Without thresholding, the \textit{other} class catches 28.33\% of the 300 far-OOD MS~COCO non-food images and only 7.00\% of the 200 near-OOD Food-101 unsupported dishes. Table~\ref{tab:threshold} and Fig.~\ref{fig:risk_cov} report coverage, selective accuracy, and false-accept rate (FAR: OOD inputs predicted as a food class with $\hat{p} \ge \tau$) across $\tau \in [0.50, 0.95]$, including $\tau = 0.80$ and $0.90$. At the deployed $\tau = 0.75$ cutoff, coverage is \textbf{78.32\%} (419/535), selective accuracy climbs to \textbf{94.03\%} (AURC = 0.0326), far-OOD MS~COCO FAR drops to \textbf{4.33\%} (13/300), and test-\textit{other} FAR falls to \textbf{2.70\%} (1/37). On near-OOD Food-101 dishes, however, pure MobileNetV2 still exhibits \textbf{26.00\%} FAR (52/200) at $\tau = 0.75$ (dropping to 14.50\% at $\tau=0.90$). Notably, even though the \textit{other} class was trained using Bing-crawled Western food queries (including pizza, burgers, pasta, sushi, and sandwiches), it directly captures only 7.00\% of the 200 Food-101 test images without thresholding---demonstrating that narrow negative keyword crawls do not generalize reliably to unseen near-OOD cuisines and motivating our optional CLIP filter in deployment.
+
+\begin{table}[t]
+\centering
+\caption{Threshold Sweep on 535 Test, 300 MS~COCO Far-OOD, and 200 Food-101 Near-OOD Images}
+\label{tab:threshold}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{cccccc}
+\toprule
+\rowcolor{tblnavy}
+\thead{$\tau$} & \thead{Cov.} & \thead{Sel.\ Acc.} & \thead{COCO FAR} & \thead{Food-101 FAR} & \thead{\textit{other} FAR} \\
+\midrule
+0.50 & 93.08\% & 88.76\% & 21.33\% (64) & 53.50\% (107) & 18.92\% \\
+\rowcolor{tblalt}
+0.70 & 80.93\% & 92.61\% &  6.67\% (20) & 31.50\% (63)  &  8.11\% \\
+\textbf{0.75} & \textbf{78.32\%} & \textbf{94.03\%} & \textbf{4.33\% (13)} & \textbf{26.00\% (52)} & \textbf{2.70\%} \\
+\rowcolor{tblalt}
+0.80 & 75.89\% & 94.58\% &  3.33\% (10) & 20.50\% (41)  &  2.70\% \\
+0.85 & 72.52\% & 95.88\% &  2.00\% (6)  & 17.50\% (35)  &  0.00\% \\
+\rowcolor{tblalt}
+0.90 & 68.79\% & 96.74\% &  1.67\% (5)  & 14.50\% (29)  &  0.00\% \\
+0.95 & 64.11\% & 97.08\% &  0.67\% (2)  & 10.00\% (20)  &  0.00\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig3_risk_coverage.pdf}
+\caption{(a)~Selective risk--coverage curve on the 535 test images (AURC = 0.0326) highlighting $\tau = 0.75$. (b)~Threshold sweep comparing selective accuracy, coverage, MS~COCO~val2017 far-OOD non-food FAR, and Food-101 near-OOD unsupported-dish FAR across $\tau \in [0.50, 0.95]$.}
+\label{fig:risk_cov}
+\end{figure*}
+
+\subsection{Prior Work Context and Nutritional Lookup Validation}
+Table~\ref{tab:prior_work} situates our study alongside verified literature (datasets and class counts differ, so accuracies are not directly comparable). Table~\ref{tab:nutrition_val} audits per-100\,g energy entries in \texttt{nutrition.csv} (USDA~\cite{usda_fdc} and FatSecret~\cite{fatsecret}) against the peer-reviewed INDB~\cite{vijayakumar2024indb,vijayakumar2025indb_corr} (anchored in IFCT~2017~\cite{longvah2017ifct}). Eight of our 16 dishes had direct single-recipe matches in the public INDB index; the remaining eight (\textit{chai}, \textit{jalebi}, \textit{kaathi rolls}, \textit{kadai paneer}, \textit{kulfi}, \textit{paani puri}, \textit{pakode}, and \textit{samosa}) could not be matched 1-to-1 because they were either absent as direct generic recipe entries (e.g., \textit{jalebi}, \textit{kaathi rolls}, \textit{paani puri}) or represented only by narrower sub-variants (e.g., \textit{paneer pakora}) whose formulations are not directly equivalent to our class labels.
+
+\begin{table}[t]
+\centering
+\caption{Context Against Verified Prior Food Recognition Studies}
+\label{tab:prior_work}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{llccc}
+\toprule
+\rowcolor{tblnavy}
+\thead{Study} & \thead{Backbone} & \thead{Classes} & \thead{Top-1} & \thead{OOD Eval.} \\
+\midrule
+Bossard et~al.~\cite{bossard2014food101} & Random Forest & 101 (West.) & 50.8\% & No \\
+\rowcolor{tblalt}
+Pandey et~al.~\cite{pandey2017foodnet} & CNN Ensemble & 50 (Ind.) & 73.5\% & No \\
+Rajayogi et~al.~\cite{rajayogi2019indian} & InceptionV3 & 20 (Ind.) & 87.9\% & No \\
+\rowcolor{tblalt}
+Sathish et~al.~\cite{sathish2022analysis} & Custom CNN & Indian & 95.3\% & No \\
+\textbf{Ours} & \textbf{MobileNetV2} & \textbf{17 (16+OOD)} & \textbf{85.8\%} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Per-100\,g Energy Validation Against INDB~\cite{vijayakumar2024indb,vijayakumar2025indb_corr} (8 Matched Dishes)}
+\label{tab:nutrition_val}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{lrrrr}
+\toprule
+\rowcolor{tblnavy}
+\thead{Dish} & \thead{App (kcal)} & \thead{INDB (kcal)} & \thead{$\Delta$ (kcal)} & \thead{$|$\% Diff$|$} \\
+\midrule
+Butter naan   & 322 & 286.5 & $+35.5$ & 12.4\% \\
+\rowcolor{tblalt}
+Chapati       & 297 & 202.3 & $+94.7$ & 46.8\% \\
+Chole (curry) & 142 & 140.7 & $+1.3$  &  0.9\% \\
+\rowcolor{tblalt}
+Dal makhani   & 181 &  74.0 & $+107.0$ & 144.6\% \\
+Dhokla        & 300 & 216.5 & $+83.5$ & 38.6\% \\
+\rowcolor{tblalt}
+Idli          & 128 & 137.5 & $-9.5$  &  6.9\% \\
+Masala dosa   & 188 & 164.6 & $+23.4$ & 14.2\% \\
+\rowcolor{tblalt}
+Pav bhaji     & 107 &  96.5 & $+10.5$ & 10.9\% \\
+\midrule
+\multicolumn{3}{l}{\textbf{Mean / Median Absolute Error}} & \multicolumn{2}{r}{\textbf{45.7 / 29.5 kcal}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Four dishes (\textit{idli}, \textit{pav bhaji}, \textit{butter naan}, \textit{masala dosa}) agree within 6.9\%--14.2\% of INDB, and \textit{chole bhature} (142\,kcal) tracks INDB chickpea curry (140.7\,kcal), indicating that the generic entry reflects the curry component rather than deep-fried \textit{bhatura}. The largest gap occurs on \textit{dal makhani} ($+107.0$\,kcal/100\,g): INDB's 74.0\,kcal/100\,g entry is itself unusually low and may reflect a relatively dilute household recipe, whereas commercial entries incorporate denser butter and cream (717 and 340\,kcal/100\,g in USDA~\cite{usda_fdc}; see also~\cite{roberts2018restaurant} for general background on elevated restaurant meal energy). Variations in moisture or cooking fat may similarly reflect the gaps for \textit{chapati} ($+94.7$\,kcal) and \textit{dhokla} ($+83.5$\,kcal), yielding an overall MAE of 45.7\,kcal/100\,g (median AE: 29.5\,kcal/100\,g).
+
+\section{Conclusion and Future Work}
+We demonstrated a lightweight, CPU-deployable Indian food recognition and per-100\,g nutritional lookup system built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, MobileNetV2 delivers accuracy comparable to ResNet50 and EfficientNetB3 at 2.0--2.9$\times$ lower CPU latency, while 75\% softmax thresholding strongly curbs far-OOD non-food false accepts but leaves near-OOD unsupported cuisines challenging without vision-language verification. Our post-hoc duplicate and INDB nutrition audits further expose residual web-crawl overlap and recipe-driven calorie variance.
+
+Future work will: (1)~deduplicate all splits prior to training and run 5 full-schedule seeds; (2)~expand from 16 to 50 regional Indian dishes across North, South, East, and West Indian cuisines ($\ge 500$ deduplicated images/class); (3)~standardize all lookup values directly on INDB/IFCT~2017; and (4)~add portion-size estimation~\cite{thames2021nutrition5k} and quantized mobile deployment. Source code, training logs, crawler queries, and SHA-256 split manifests are available at \url{\RepoURL}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

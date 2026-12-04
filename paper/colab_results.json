@@ -1,0 +1,53 @@
+{
+  "baselines": [
+    {
+      "model": "ResNet50",
+      "seed": 0,
+      "test_accuracy": 0.8467289719626169,
+      "macro_f1": 0.8376572320696802,
+      "params": 23860369,
+      "train_minutes": 27.59
+    },
+    {
+      "model": "EfficientNetB3",
+      "seed": 0,
+      "test_accuracy": 0.8579439252336448,
+      "macro_f1": 0.8473920622467893,
+      "params": 10988608,
+      "train_minutes": 31.69
+    }
+  ],
+  "mobilenetv2_seeds": [
+    {
+      "model": "MobileNetV2",
+      "seed": 0,
+      "test_accuracy": 0.8149532710280374,
+      "macro_f1": 0.8072581958342404,
+      "params": 2429265,
+      "train_minutes": 7.15
+    },
+    {
+      "model": "MobileNetV2",
+      "seed": 1,
+      "test_accuracy": 0.8074766355140187,
+      "macro_f1": 0.7975782483740543,
+      "params": 2429265,
+      "train_minutes": 7.33
+    },
+    {
+      "model": "MobileNetV2",
+      "seed": 2,
+      "test_accuracy": 0.8355140186915888,
+      "macro_f1": 0.8259817868001041,
+      "params": 2429265,
+      "train_minutes": 7.32
+    }
+  ],
+  "mobilenetv2_summary": {
+    "n_seeds": 3,
+    "accuracy_mean": 0.8193146417445482,
+    "accuracy_std": 0.014518604607764546,
+    "macro_f1_mean": 0.8102727436694663,
+    "macro_f1_std": 0.014439732434092082
+  }
+}

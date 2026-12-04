@@ -7,12 +7,18 @@ venv/
 # Large data and model files
 dataset/
 hf_dataset/
+external_nonfood/
 *.keras
 *.h5
 
-# Generated / temporary
+# Generated / temporary / local presentations
 evaluation/
 tmp_*/
+paper/.keras_cache/
+paper/revised_paper.html
+*.pptx
+/fig2.png
+/fig3_risk_coverage.png
 
 # Keep the app's published model; exclude other large model artifacts
 model/*.keras

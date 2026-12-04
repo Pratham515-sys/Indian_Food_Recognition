@@ -1,20 +1,19 @@
 import os
 import sys
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # so non_dish_check is importable
 
-import streamlit as st
+import base64
+import hashlib
+import io
+import json
 import threading
+import time
+
 import numpy as np
 import pandas as pd
-import json
-import plotly.graph_objects as go
+import streamlit as st
 from PIL import Image, ImageOps
-from gtts import gTTS
-import base64
-import time
-import io
 
 st.set_page_config(page_title="Indian Food Recognizer", page_icon="🍛", layout="wide")
 
@@ -37,16 +36,16 @@ CLASS_INDICES_PATH = os.path.join(BASE_DIR, "model", "class_indices.json")
 NUTRITION_PATH = os.path.join(BASE_DIR, "nutrition.csv")
 
 def load_model():
-    # TensorFlow is imported here, not at the top, so the page can appear before it has loaded (~7 s)
+    # TensorFlow is imported here, not at the top, so the page can appear before it has loaded
     import tensorflow as tf
-    model = tf.keras.models.load_model(MODEL_PATH)
-    # Warm up model so first prediction is instant
-    model.predict(np.zeros((1, 224, 224, 3)), verbose=0)
+    model = tf.keras.models.load_model(MODEL_PATH, compile=False)
+    # Direct eager call warms up the graph much faster than model.predict()
+    model(np.zeros((1, 224, 224, 3), dtype=np.float32), training=False)
     return model
 
 def load_checker():
     # CLIP model used as a second opinion for unsupported foods/images (juice, pizza, people, ...).
-    # Needs torch + transformers and a one-time ~600 MB download; without them the check is skipped.
+    # Uses local cache + cached prompt embeddings so startup stays fast.
     try:
         from non_dish_check import NonDishChecker
         return NonDishChecker()
@@ -55,12 +54,14 @@ def load_checker():
 
 class BackgroundLoad:
     """Runs a slow loader in a background thread; get() waits for it only when the result is needed."""
-    def __init__(self, loader):
+    def __init__(self, loader, wait_for=None):
         self._result, self._error = None, None
-        self._thread = threading.Thread(target=self._run, args=(loader,), daemon=True)
+        self._thread = threading.Thread(target=self._run, args=(loader, wait_for), daemon=True)
         self._thread.start()
 
-    def _run(self, loader):
+    def _run(self, loader, wait_for):
+        if wait_for is not None:
+            wait_for._thread.join()
         try:
             self._result = loader()
         except Exception as e:
@@ -77,9 +78,11 @@ class BackgroundLoad:
 
 @st.cache_resource(show_spinner=False)
 def start_loading():
-    # Started once per server run. The page shows immediately; the dish model (~9 s) and the
-    # CLIP checker (~13 s) load in parallel while the user picks an image.
-    return BackgroundLoad(load_model), BackgroundLoad(load_checker)
+    # Started once per server run. Load MobileNetV2 first, then CLIP sequentially in the
+    # background so TensorFlow and PyTorch never fight for CPU cores during page startup.
+    model_job = BackgroundLoad(load_model)
+    checker_job = BackgroundLoad(load_checker, wait_for=model_job)
+    return model_job, checker_job
 
 @st.cache_resource(show_spinner=False)
 def load_classes():
@@ -91,21 +94,23 @@ def load_classes():
 def load_nutrition():
     return pd.read_csv(NUTRITION_PATH)
 
-def open_image(file):
+def open_image(file_bytes):
     # Apply EXIF rotation so phone photos are not fed to the model sideways
-    return ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+    return ImageOps.exif_transpose(Image.open(io.BytesIO(file_bytes))).convert("RGB")
 
 def predict(image, model, idx_to_class, top_k=3):
     # Nearest-neighbour resize matches Keras flow_from_directory used in training
     img = image.resize((224, 224), Image.NEAREST)
-    img_array = np.array(img) / 255.0
+    img_array = np.asarray(img, dtype=np.float32) * (1.0 / 255.0)
     img_array = np.expand_dims(img_array, axis=0)
-    preds = model.predict(img_array, verbose=0)[0]
+    # Direct eager call avoids Keras DataAdapter overhead (~5-10x faster for single images)
+    preds = model(img_array, training=False).numpy()[0]
     top_indices = np.argsort(preds)[::-1][:top_k]
     return [(idx_to_class[i], float(preds[i]) * 100) for i in top_indices]
 
 @st.cache_data
 def generate_audio(text):
+    from gtts import gTTS
     tts = gTTS(text=text, lang="en", tld="co.in")
     audio_bytes = io.BytesIO()
     tts.write_to_fp(audio_bytes)
@@ -127,15 +132,16 @@ if "play_audio" not in st.session_state:
     st.session_state.play_audio = None
 if "stop_audio" not in st.session_state:
     st.session_state.stop_audio = False
+if "analysis_cache" not in st.session_state:
+    st.session_state.analysis_cache = {}
 
 # Header
 st.markdown('<p class="title">🍛 Indian Food Recognizer</p>', unsafe_allow_html=True)
 st.markdown('<p class="subtitle">Identify Indian dishes, get nutrition info and track your calories</p>', unsafe_allow_html=True)
 
-if not model_job.ready():
-    st.caption("⏳ The model is still loading in the background. You can choose an image now; "
-               "the first result may take a few extra seconds.")
-elif checker_job.ready() and checker_job.get() is None:
+if not model_job.ready() or not checker_job.ready():
+    st.caption("⏳ Warming up models in the background — you can pick an image now.")
+elif checker_job.get() is None:
     st.warning("⚠️ The unsupported-food check (CLIP) is not active, so foods outside the 16 dishes "
                "(e.g. juice, pizza) may be shown as a similar dish. Install `torch` and `transformers` "
                "for the Python that runs this app, then restart it.")
@@ -147,41 +153,54 @@ with left_col:
     input_mode = st.radio("📷 Choose Input Method", ["Upload Image", "Live Camera"], horizontal=True)
 
     image = None
+    image_bytes = None
     if input_mode == "Upload Image":
         uploaded_file = st.file_uploader("Choose a food image", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
         if uploaded_file:
             try:
-                image = open_image(uploaded_file)
+                image_bytes = uploaded_file.getvalue()
+                image = open_image(image_bytes)
                 st.image(image, width="stretch", caption="Uploaded Image")
             except Exception:
                 st.error("❌ Could not read this file. Please upload a valid JPG or PNG image.")
     else:
         camera_photo = st.camera_input("Take a photo of your food")
         if camera_photo:
-            image = open_image(camera_photo)
+            image_bytes = camera_photo.getvalue()
+            image = open_image(image_bytes)
 
-    if image:
+    if image and image_bytes is not None:
         CONFIDENCE_THRESHOLD = 75  # predictions below this are reported as unrecognized
+        cache_key = hashlib.sha256(image_bytes).hexdigest()
 
-        with st.spinner("🔍 Analyzing your food..."):
-            try:
-                model = model_job.get()  # waits only if the model is still loading
-            except Exception:
-                st.error("❌ The food recognition model could not be loaded. Check `model/food_model.keras` "
-                         "and restart the app.")
-                st.stop()
-            predictions = predict(image, model, idx_to_class)
-            dish, confidence = predictions[0]
-            conflict = None
-            if dish != "other" and confidence >= CONFIDENCE_THRESHOLD:
-                checker = checker_job.get()  # waits only if CLIP is still loading
-                if checker is not None:
-                    conflict = checker.check(image, dish)
+        if cache_key in st.session_state.analysis_cache:
+            predictions, conflict, elapsed_s = st.session_state.analysis_cache[cache_key]
+        else:
+            t0 = time.perf_counter()
+            with st.spinner("🔍 Analyzing your food..."):
+                try:
+                    model = model_job.get()  # waits only if the model is still loading
+                except Exception:
+                    st.error("❌ The food recognition model could not be loaded. Check `model/food_model.keras` "
+                             "and restart the app.")
+                    st.stop()
+                predictions = predict(image, model, idx_to_class)
+                dish, confidence = predictions[0]
+                conflict = None
+                if dish != "other" and confidence >= CONFIDENCE_THRESHOLD:
+                    checker = checker_job.get()  # waits only if CLIP is still finishing background load
+                    if checker is not None:
+                        conflict = checker.check(image, dish)
+            elapsed_s = time.perf_counter() - t0
+            # Keep only the latest result so session memory stays tiny
+            st.session_state.analysis_cache = {cache_key: (predictions, conflict, elapsed_s)}
 
+        dish, confidence = predictions[0]
         dish_display = dish.replace("_", " ").title()
         info = nutrition_df[nutrition_df["dish"] == dish]
 
         st.markdown("---")
+        st.caption(f"⚡ Analyzed in {elapsed_s:.2f}s")
 
         if dish == "other":
             st.error("🚫 Non-Food Image Detected! The uploaded photo does not appear to be an Indian food dish.")
@@ -226,6 +245,7 @@ with left_col:
                 st.caption("ℹ️ Values are approximate (sources: USDA, FatSecret). Actual calories vary with recipe, oil and cooking method.")
 
                 # Nutrition pie chart
+                import plotly.graph_objects as go
                 fig = go.Figure(data=[go.Pie(
                     labels=["Protein", "Carbs", "Fat"],
                     values=[row["protein"], row["carbs"], row["fat"]],
@@ -295,6 +315,7 @@ with right_col:
                 st.rerun()
 
         st.markdown("#### 📈 Nutrition Breakdown")
+        import plotly.graph_objects as go
         fig2 = go.Figure(data=[
             go.Bar(name="Protein", x=["Nutrition"], y=[total_protein], marker_color="#ff6b35"),
             go.Bar(name="Carbs",   x=["Nutrition"], y=[total_carbs],   marker_color="#f7c59f"),
