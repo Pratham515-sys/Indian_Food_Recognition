@@ -37,7 +37,7 @@ Karkala, Karnataka, India \quad (USN: NN25MCA066)}}
 \maketitle
 
 \begin{abstract}
-Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food class (\textit{other}) and calorie estimation via per-100\,g nutrition lookup, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency, comparable to EfficientNetB3 (85.79\%, 292.7\,ms) and ResNet50 (84.67\%, 204.2\,ms), and ahead of 224$\times$224 InceptionV3 (81.68\%, 265.5\,ms). A 0.75 confidence threshold yields 94.03\% selective accuracy at 78.32\% coverage, a 4.33\% false-accept rate on 300 external MS~COCO non-food images, and 26.0\% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, crawler queries, and split manifests are released at \url{\RepoURL}.
+Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India's growing diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food class (\textit{other}) and calorie estimation via per-100\,g nutrition lookup, using two-stage MobileNetV2 transfer learning on 7,750 images (6,502/713/535 split). On the test set, the deployed full-schedule run reaches 85.79\% accuracy (95\% Wilson CI: 82.58--88.50\%) and 0.851 macro-F1 at 102.2\,ms median CPU latency; under a lighter reduced schedule, MobileNetV2 averages 81.93$\pm$1.45\% (3 seeds) vs.\ EfficientNetB3 (85.79\%, 292.7\,ms), ResNet50 (84.67\%, 204.2\,ms), and 224$\times$224 InceptionV3 (81.68\%, 265.5\,ms), giving 2.0--2.9$\times$ lower CPU latency. A 0.75 threshold yields 94.03\% selective accuracy at 78.32\% coverage, 4.33\% MS~COCO non-food FAR, and 26.0\% Food-101 near-OOD FAR. Lookup values are audited against INDB; code, queries, and manifests are at \url{\RepoURL}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -118,27 +118,28 @@ On all 535 held-out test images, the deployed single MobileNetV2 run correctly c
 Because the deployed checkpoint is a single run trained with full online augmentation across both stages, we also ran 3 auxiliary random-seed MobileNetV2 trainings (seeds 0--2) on the same split using a faster cached-feature Stage~1 and early-stopped Stage~2 schedule, obtaining \textbf{81.93\% $\pm$ 1.45\%} accuracy (seeds: 81.50\%, 80.75\%, 83.55\%) and \textbf{0.810 $\pm$ 0.014} macro-F1. Because all three auxiliary seeds scored below 85.79\%, we explicitly report 85.79\% as a single deployed run and note that full-schedule multi-seed replication is needed to establish population mean accuracy.
 
 \subsection{Same-Split Baselines with CPU Latency and Parameters}
-Table~\ref{tab:baselines} reports same-split test accuracy, macro-F1, parameter counts, and CPU latency (single run each). MobileNetV2 achieves accuracy comparable to EfficientNetB3 and ResNet50 (differences within the 95\% confidence interval; single run each) and exceeds standardized $224\times224$ InceptionV3 (81.68\%, macro-F1 0.811) at 2.0--2.9$\times$ lower CPU latency (102.2\,ms vs.\ 204.2--292.7\,ms) and 4.5--9.8$\times$ fewer parameters (2.43M vs.\ 10.99--23.86M). We keep all four Table~\ref{tab:baselines} models at identical $224\times224$ inputs (excluding native $299\times299$ InceptionV3) so accuracy and CPU latency isolate architecture rather than input resolution; native $299\times299$ training would likely narrow InceptionV3's accuracy gap at higher CPU latency.
+Table~\ref{tab:baselines} reports same-split test accuracy, macro-F1, parameter counts, and CPU latency for the deployed full-schedule MobileNetV2 run alongside models trained under the lighter reduced schedule (cached Stage~1 features plus early-stopped Stage~2). The full-schedule MobileNetV2 run reaches accuracy comparable to reduced-schedule EfficientNetB3 (85.79\%) and ResNet50 (84.67\%); under the identical reduced schedule, however, MobileNetV2 averages 81.93\% $\pm$ 1.45\% across 3 seeds---below EfficientNetB3 and ResNet50 and roughly tied with 224$\times$224 InceptionV3 (81.68\%). MobileNetV2's primary advantage is efficiency: 2.0--2.9$\times$ lower CPU latency (102.2\,ms vs.\ 204.2--292.7\,ms) and 4.5--9.8$\times$ fewer parameters (2.43M vs.\ 10.99--23.86M). All Table~\ref{tab:baselines} models use identical $224\times224$ inputs (excluding native $299\times299$ InceptionV3) to hold resolution constant; full-schedule replication of all baselines, including native $299\times299$ InceptionV3, remains future work.
 
 \begin{table}[t]
 \centering
-\caption{Same-Split Model Comparison on 535 Test Images (Single Run Each)}
+\caption{Same-Split Model Comparison on 535 Test Images (Full-Schedule Deployed Run vs.\ Reduced-Schedule Baselines)}
 \label{tab:baselines}
 \scriptsize
-\setlength{\tabcolsep}{3.4pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{lcccc}
 \toprule
 \rowcolor{tblnavy}
-\thead{Backbone} & \thead{Test Acc.} & \thead{Macro-F1} & \thead{Params} & \thead{CPU (ms)} \\
+\thead{Backbone (Schedule)} & \thead{Test Acc.} & \thead{Macro-F1} & \thead{Params} & \thead{CPU (ms)} \\
 \midrule
-\textbf{MobileNetV2}~\cite{sandler2018mobilenetv2} \textbf{(Ours)} & \textbf{85.79\%} & \textbf{0.851} & \textbf{2.43M} & \textbf{102.2} \\
+\textbf{MobileNetV2}~\cite{sandler2018mobilenetv2} \textbf{(full, 1 run)} & \textbf{85.79\%} & \textbf{0.851} & \textbf{2.43M} & \textbf{102.2} \\
 \rowcolor{tblalt}
-EfficientNetB3~\cite{tan2019efficientnet} & 85.79\% & 0.847 & 10.99M & 292.7 \\
-ResNet50~\cite{he2016resnet} & 84.67\% & 0.838 & 23.86M & 204.2 \\
+MobileNetV2~\cite{sandler2018mobilenetv2} (reduced, 3 seeds) & 81.93$\pm$1.45\% & 0.810$\pm$0.014 & 2.43M & 102.2 \\
+EfficientNetB3~\cite{tan2019efficientnet} (reduced, 1 run) & 85.79\% & 0.847 & 10.99M & 292.7 \\
 \rowcolor{tblalt}
-InceptionV3~\cite{szegedy2016rethinking} & 81.68\% & 0.811 & 22.08M & 265.5 \\
+ResNet50~\cite{he2016resnet} (reduced, 1 run) & 84.67\% & 0.838 & 23.86M & 204.2 \\
+InceptionV3~\cite{szegedy2016rethinking} (reduced, 1 run) & 81.68\% & 0.811 & 22.08M & 265.5 \\
 \bottomrule
-\multicolumn{5}{p{0.95\columnwidth}}{\scriptsize \textit{Note:} Identical $224\times224$ inputs (note: InceptionV3's native resolution is $299\times299$) and 6,502/713/535 split. Median single-image CPU latency on \texttt{/CPU:0} (mean $\pm$ SD: $102.4\pm7.5$, $296.1\pm19.2$, $204.8\pm11.0$, $273.8\pm36.0$\,ms).}
+\multicolumn{5}{p{0.95\columnwidth}}{\scriptsize \textit{Note:} Identical $224\times224$ inputs (InceptionV3 natively targets $299\times299$) and 6,502/713/535 split. Reduced schedule = cached Stage~1 (+2 aug passes) + early-stopped Stage~2 ($\le$12--15 ep). Median CPU latency on \texttt{/CPU:0} (mean $\pm$ SD: $102.4\pm7.5$, $296.1\pm19.2$, $204.8\pm11.0$, $273.8\pm36.0$\,ms).}
 \end{tabular}
 \end{table}
 
@@ -245,9 +246,9 @@ Pav bhaji     & 107 &  96.5 & $+10.5$ & 10.9\% \\
 Four dishes (\textit{idli}, \textit{pav bhaji}, \textit{butter naan}, \textit{masala dosa}) agree within 6.9\%--14.2\% of INDB, and \textit{chole bhature} (142\,kcal) tracks INDB chickpea curry (140.7\,kcal), indicating that the generic entry reflects the curry component rather than deep-fried \textit{bhatura}. The largest gap occurs on \textit{dal makhani} ($+107.0$\,kcal/100\,g): INDB's 74.0\,kcal/100\,g entry is itself unusually low and may reflect a relatively dilute household recipe, whereas commercial entries incorporate denser butter and cream (717 and 340\,kcal/100\,g in USDA~\cite{usda_fdc}; see also~\cite{roberts2018restaurant} for general background on elevated restaurant meal energy). Variations in moisture or cooking fat may similarly reflect the gaps for \textit{chapati} ($+94.7$\,kcal) and \textit{dhokla} ($+83.5$\,kcal), yielding an overall MAE of 45.7\,kcal/100\,g (median AE: 29.5\,kcal/100\,g).
 
 \section{Conclusion and Future Work}
-We demonstrated a lightweight, CPU-deployable Indian food recognition and per-100\,g nutritional lookup system built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, MobileNetV2 delivers accuracy comparable to ResNet50 and EfficientNetB3 and ahead of $224\times224$ InceptionV3 at 2.0--2.9$\times$ lower CPU latency, while 75\% softmax thresholding strongly curbs far-OOD non-food false accepts but leaves near-OOD unsupported cuisines challenging without vision-language verification. Our post-hoc duplicate and INDB nutrition audits further expose residual web-crawl overlap and recipe-driven calorie variance.
+We demonstrated a lightweight, CPU-deployable Indian food recognition and per-100\,g nutritional lookup system built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, the deployed full-schedule MobileNetV2 matches reduced-schedule ResNet50 and EfficientNetB3 (scoring 81.93\% $\pm$ 1.45\% under the identical reduced schedule) while offering 2.0--2.9$\times$ lower CPU latency and 4.5--9.8$\times$ fewer parameters, while 75\% softmax thresholding strongly curbs far-OOD non-food false accepts but leaves near-OOD unsupported cuisines challenging without vision-language verification. Our post-hoc duplicate and INDB nutrition audits further expose residual web-crawl overlap and recipe-driven calorie variance.
 
-Future work will: (1)~deduplicate all splits prior to training and run 5 full-schedule seeds; (2)~expand from 16 to 50 regional Indian dishes across North, South, East, and West Indian cuisines ($\ge 500$ deduplicated images/class); (3)~standardize all lookup values directly on INDB/IFCT~2017; and (4)~add portion-size estimation~\cite{thames2021nutrition5k} and quantized mobile deployment. Source code, training logs, crawler queries, and SHA-256 split manifests are available at \url{\RepoURL}.
+Future work will: (1)~deduplicate all splits prior to training and run 5 full-schedule seeds across all backbones (including $299\times299$ InceptionV3); (2)~expand from 16 to 50 regional Indian dishes across North, South, East, and West Indian cuisines ($\ge 500$ deduplicated images/class); (3)~standardize all lookup values directly on INDB/IFCT~2017; and (4)~add portion-size estimation~\cite{thames2021nutrition5k} and quantized mobile deployment. Source code, training logs, crawler queries, and SHA-256 split manifests are available at \url{\RepoURL}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

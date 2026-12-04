@@ -84,8 +84,8 @@ def make_styles():
         alignment=TA_LEFT, spaceBefore=4.5, spaceAfter=1.8, keepWithNext=True,
     )
     s["body"] = ParagraphStyle(
-        "Body", fontName="Times-Roman", fontSize=9.0, leading=10.6,
-        alignment=TA_JUSTIFY, firstLineIndent=11, spaceAfter=2.5,
+        "Body", fontName="Times-Roman", fontSize=8.9, leading=10.2,
+        alignment=TA_JUSTIFY, firstLineIndent=11, spaceAfter=2.2,
     )
     s["tcap"] = ParagraphStyle(
         "TCap", fontName="Times-Roman", fontSize=7.8, leading=9.2,
@@ -235,13 +235,12 @@ def build_pdf(repo_url: str):
         "<i>Abstract</i>—Manual calorie logging is tedious and error-prone, limiting dietary monitoring for India’s growing "
         "diabetes and obesity burden. We present a CPU-deployable system for recognizing 16 Indian dishes plus a non-food "
         "class (<i>other</i>) and calorie estimation via per-100 g nutrition lookup, using two-stage MobileNetV2 transfer learning on "
-        "7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches "
-        "85.79% accuracy (95% Wilson CI: 82.58–88.50%) and 0.851 macro-F1 at 102.2 ms median CPU latency, comparable to "
-        "EfficientNetB3 (85.79%, 292.7 ms) and ResNet50 (84.67%, 204.2 ms) and ahead of 224×224 InceptionV3 (81.68%, "
-        "265.5 ms). A 0.75 confidence threshold yields 94.03% "
-        "selective accuracy at 78.32% coverage, a 4.33% false-accept rate on 300 external MS COCO non-food images, and "
-        "26.0% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, "
-        f"crawler queries, and split manifests are released at:<br/><font face='Courier' size='7.2'>{safe_url}</font>"
+        "7,750 images (6,502/713/535 split). On the test set, the deployed full-schedule run reaches 85.79% accuracy "
+        "(95% Wilson CI: 82.58–88.50%) and 0.851 macro-F1 at 102.2 ms median CPU latency; under a lighter reduced schedule, "
+        "MobileNetV2 averages 81.93±1.45% (3 seeds) vs. EfficientNetB3 (85.79%, 292.7 ms), ResNet50 (84.67%, 204.2 ms), "
+        "and 224×224 InceptionV3 (81.68%, 265.5 ms), giving 2.0–2.9× lower CPU latency. A 0.75 threshold yields 94.03% "
+        "selective accuracy at 78.32% coverage, 4.33% MS COCO non-food FAR, and 26.0% Food-101 near-OOD FAR. Lookup values "
+        f"are audited against INDB; code, queries, and manifests are at:<br/><font face='Courier' size='7.2'>{safe_url}</font>"
     )
     abs_words = len(re.sub(r"<[^>]+>", "", abs_text).replace("Abstract—", "").split())
     print(f"PDF Abstract word count: {abs_words}")
@@ -370,7 +369,7 @@ def build_pdf(repo_url: str):
 
     # ---- PAGE 2 TWO-COLUMN BODY ----
     story.append(KeepTogether([
-        scaled_img(FIG_DIR / "fig1_class_distribution.png", COL_W, 1.50 * inch),
+        scaled_img(FIG_DIR / "fig1_class_distribution.png", COL_W, 1.44 * inch),
         P("Fig. 1. Stacked per-class image counts across training (6,502), validation (713), and test (535) splits (mean = 456 images/class).", "fcap"),
     ]))
 
@@ -444,30 +443,32 @@ def build_pdf(repo_url: str):
 
     story.append(P("B. Same-Split Baselines with CPU Latency and Parameters", "h2"))
     story.append(P(
-        "Table II reports same-split test accuracy, macro-F1, parameter counts, and CPU latency (single run each). "
-        "MobileNetV2 achieves accuracy comparable to EfficientNetB3 and ResNet50 (differences within the 95% confidence "
-        "interval; single run each) and exceeds standardized 224 × 224 InceptionV3 (81.68%, macro-F1 0.811) at 2.0–2.9× "
-        "lower CPU latency (102.2 ms vs. 204.2–292.7 ms) and 4.5–9.8× fewer parameters (2.43M vs. 10.99–23.86M). We keep "
-        "all four Table II models at identical 224 × 224 inputs (excluding native 299 × 299 InceptionV3) so accuracy and "
-        "CPU latency isolate architecture rather than input resolution; native 299 × 299 training would likely narrow "
-        "InceptionV3’s accuracy gap at higher CPU latency."
+        "Table II compares the deployed full-schedule MobileNetV2 run against models trained under the lighter reduced "
+        "schedule (cached Stage 1 features plus early-stopped Stage 2). The full-schedule MobileNetV2 run reaches "
+        "accuracy comparable to reduced-schedule EfficientNetB3 (85.79%) and ResNet50 (84.67%); under the identical "
+        "reduced schedule, however, MobileNetV2 averages 81.93% ± 1.45% across 3 seeds—below EfficientNetB3 and ResNet50 "
+        "and roughly tied with 224 × 224 InceptionV3 (81.68%). MobileNetV2’s primary advantage is efficiency: 2.0–2.9× "
+        "lower CPU latency (102.2 ms vs. 204.2–292.7 ms) and 4.5–9.8× fewer parameters (2.43M vs. 10.99–23.86M). All "
+        "Table II models use identical 224 × 224 inputs (excluding native 299 × 299 InceptionV3) to hold resolution "
+        "constant; full-schedule replication of all baselines, including native 299 × 299 InceptionV3, remains future work."
     ))
 
     t2_data = [
-        [Paragraph("Backbone", st["th"]), Paragraph("Test Acc.", st["th_c"]), Paragraph("Macro-F1", st["th_c"]), Paragraph("Params", st["th_r"]), Paragraph("CPU (ms)", st["th_r"])],
-        [Paragraph("MobileNetV2 [6] (Ours)", st["td_b"]), Paragraph("85.79%", st["td_bc"]), Paragraph("0.851", st["td_bc"]), Paragraph("2.43M", st["td_br"]), Paragraph("102.2", st["td_br"])],
-        [Paragraph("EfficientNetB3 [8]", st["td"]), Paragraph("85.79%", st["td_c"]), Paragraph("0.847", st["td_c"]), Paragraph("10.99M", st["td_r"]), Paragraph("292.7", st["td_r"])],
-        [Paragraph("ResNet50 [7]", st["td"]), Paragraph("84.67%", st["td_c"]), Paragraph("0.838", st["td_c"]), Paragraph("23.86M", st["td_r"]), Paragraph("204.2", st["td_r"])],
-        [Paragraph("InceptionV3 [9]", st["td"]), Paragraph("81.68%", st["td_c"]), Paragraph("0.811", st["td_c"]), Paragraph("22.08M", st["td_r"]), Paragraph("265.5", st["td_r"])],
+        [Paragraph("Backbone (Schedule)", st["th"]), Paragraph("Test Acc.", st["th_c"]), Paragraph("Macro-F1", st["th_c"]), Paragraph("Params", st["th_r"]), Paragraph("CPU (ms)", st["th_r"])],
+        [Paragraph("MobileNetV2 [6] (full, 1 run)", st["td_b"]), Paragraph("85.79%", st["td_bc"]), Paragraph("0.851", st["td_bc"]), Paragraph("2.43M", st["td_br"]), Paragraph("102.2", st["td_br"])],
+        [Paragraph("MobileNetV2 [6] (red., 3 seeds)", st["td"]), Paragraph("81.93±1.45%", st["td_c"]), Paragraph("0.810±0.01", st["td_c"]), Paragraph("2.43M", st["td_r"]), Paragraph("102.2", st["td_r"])],
+        [Paragraph("EfficientNetB3 [8] (red., 1 run)", st["td"]), Paragraph("85.79%", st["td_c"]), Paragraph("0.847", st["td_c"]), Paragraph("10.99M", st["td_r"]), Paragraph("292.7", st["td_r"])],
+        [Paragraph("ResNet50 [7] (red., 1 run)", st["td"]), Paragraph("84.67%", st["td_c"]), Paragraph("0.838", st["td_c"]), Paragraph("23.86M", st["td_r"]), Paragraph("204.2", st["td_r"])],
+        [Paragraph("InceptionV3 [9] (red., 1 run)", st["td"]), Paragraph("81.68%", st["td_c"]), Paragraph("0.811", st["td_c"]), Paragraph("22.08M", st["td_r"]), Paragraph("265.5", st["td_r"])],
     ]
-    cite_log.extend(["[6]", "[8]", "[7]", "[9]"])
-    t2_w = [1.34*inch, 0.56*inch, 0.55*inch, 0.52*inch, 0.56*inch]
+    cite_log.extend(["[6]", "[6]", "[8]", "[7]", "[9]"])
+    t2_w = [1.44*inch, 0.61*inch, 0.54*inch, 0.46*inch, 0.48*inch]
     s2 = COL_W / sum(t2_w)
     t2_w = [w * s2 for w in t2_w]
     story.append(KeepTogether([
-        P("TABLE II<br/>SAME-SPLIT MODEL COMPARISON ON 535 TEST IMAGES (SINGLE RUN EACH)", "tcap"),
+        P("TABLE II<br/>SAME-SPLIT MODEL COMPARISON ON 535 TEST IMAGES (FULL DEPLOYED RUN VS. REDUCED-SCHEDULE BASELINES)", "tcap"),
         styled_table(t2_data, t2_w, highlight_rows=[1]),
-        P("Note: Identical 224×224 inputs (InceptionV3’s native size is 299×299) and 6,502/713/535 split. Median CPU latency on /CPU:0 (mean ± SD: 102.4±7.5, 296.1±19.2, 204.8±11.0, 273.8±36.0 ms).", "tfoot"),
+        P("Note: Identical 224×224 inputs (InceptionV3 natively targets 299×299) and 6,502/713/535 split. Red. = cached Stage 1 (+2 aug passes) + early-stopped Stage 2 (≤12–15 ep). Median CPU latency on /CPU:0 (mean ± SD: 102.4±7.5, 296.1±19.2, 204.8±11.0, 273.8±36.0 ms).", "tfoot"),
     ]))
 
     story.append(P("C. Per-Class Performance and Confusion Analysis", "h2"))
@@ -482,7 +483,7 @@ def build_pdf(repo_url: str):
     ))
 
     story.append(KeepTogether([
-        scaled_img(FIG_DIR / "fig2_confusion_matrix.png", COL_W, 2.82 * inch),
+        scaled_img(FIG_DIR / "fig2_confusion_matrix.png", COL_W, 2.55 * inch),
         P("Fig. 2. Reconciled 17-class confusion matrix for MobileNetV2 across all 535 held-out test images (459 correct; 85.79% accuracy).", "fcap"),
     ]))
 
@@ -599,14 +600,16 @@ def build_pdf(repo_url: str):
     story.append(P("VI. CONCLUSION AND FUTURE WORK", "h1"))
     story.append(P(
         "We demonstrated a lightweight, CPU-deployable Indian food recognition and per-100 g nutritional lookup system "
-        "built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, MobileNetV2 delivers "
-        "accuracy comparable to ResNet50 and EfficientNetB3 and ahead of 224 × 224 InceptionV3 at 2.0–2.9× lower CPU latency, while 75% softmax thresholding "
+        "built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, the deployed full-schedule "
+        "MobileNetV2 matches reduced-schedule ResNet50 and EfficientNetB3 (scoring 81.93% ± 1.45% under the identical "
+        "reduced schedule) while offering 2.0–2.9× lower CPU latency and 4.5–9.8× fewer parameters, while 75% softmax thresholding "
         "strongly curbs far-OOD non-food false accepts but leaves near-OOD unsupported cuisines challenging without "
         "vision-language verification. Our post-hoc duplicate and INDB nutrition audits further expose residual web-crawl "
         "overlap and recipe-driven calorie variance."
     ))
     story.append(P(
-        "Future work will: (1) deduplicate all splits prior to training and run 5 full-schedule seeds; (2) expand from "
+        "Future work will: (1) deduplicate all splits prior to training and run 5 full-schedule seeds across all backbones "
+        "(including 299 × 299 InceptionV3); (2) expand from "
         "16 to 50 regional Indian dishes across North, South, East, and West Indian cuisines (≥ 500 deduplicated "
         "images/class); (3) standardize all lookup entries directly on INDB/IFCT 2017; and (4) integrate portion-size "
         "estimation [16] and quantized mobile deployment. Source code, training logs, crawler queries, and SHA-256 split "
