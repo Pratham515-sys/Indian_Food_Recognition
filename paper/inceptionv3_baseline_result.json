@@ -1,0 +1,19 @@
+{
+  "model": "InceptionV3",
+  "input_size": 224,
+  "total_params": 22075441,
+  "stage1_best_val_accuracy": 0.6507713794708252,
+  "stage1_test_accuracy": 0.8168224299065421,
+  "stage1_test_macro_f1": 0.8113651032226995,
+  "stage2_epochs_run": 9,
+  "stage2_best_val_accuracy": 0.6507713794708252,
+  "test_accuracy": 0.8168224299065421,
+  "macro_f1": 0.8113651032226995,
+  "runtime_min": 23.01,
+  "cpu_latency": {
+    "median_ms": 265.47744998242706,
+    "mean_ms": 273.7897179974243,
+    "std_ms": 35.997737910583645,
+    "p95_ms": 320.9872449107934
+  }
+}

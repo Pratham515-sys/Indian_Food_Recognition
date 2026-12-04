@@ -237,7 +237,8 @@ def build_pdf(repo_url: str):
         "class (<i>other</i>) and looks up per-100 g nutrition values, using two-stage MobileNetV2 transfer learning on "
         "7,750 images (6,502 train / 713 validation / 535 test). On the held-out test set, the deployed single run reaches "
         "85.79% accuracy (95% Wilson CI: 82.58–88.50%) and 0.851 macro-F1 at 102.2 ms median CPU latency, comparable to "
-        "EfficientNetB3 (85.79%, 292.7 ms) and ResNet50 (84.67%, 204.2 ms). A 0.75 confidence threshold yields 94.03% "
+        "EfficientNetB3 (85.79%, 292.7 ms) and ResNet50 (84.67%, 204.2 ms) and ahead of 224×224 InceptionV3 (81.68%, "
+        "265.5 ms). A 0.75 confidence threshold yields 94.03% "
         "selective accuracy at 78.32% coverage, a 4.33% false-accept rate on 300 external MS COCO non-food images, and "
         "26.0% on 200 near-OOD Food-101 dishes. Lookup values are audited against the Indian Nutrient Databank, and code, "
         f"crawler queries, and split manifests are released at:<br/><font face='Courier' size='7.2'>{safe_url}</font>"
@@ -269,18 +270,18 @@ def build_pdf(repo_url: str):
     ))
     story.append(P(
         "This paper contributes: (i) a 17-class split and automated SHA-256/dHash duplicate audit; (ii) same-split "
-        "MobileNetV2 [6], ResNet50 [7], and EfficientNetB3 [8] evaluations with parameter counts and CPU latency; "
-        "(iii) selective risk–coverage analysis plus far-OOD (MS COCO [9]) and near-OOD (Food-101 [3]) rejection tests; "
-        "(iv) a nutrition lookup audit against the Indian Nutrient Databank (INDB) [10], [11] anchored in ICMR–NIN IFCT "
-        "2017 [12]; and (v) open code, crawler queries, and SHA-256 split manifests."
+        "MobileNetV2 [6], ResNet50 [7], EfficientNetB3 [8], and InceptionV3 [9] evaluations with parameter counts and CPU "
+        "latency; (iii) selective risk–coverage analysis plus far-OOD (MS COCO [10]) and near-OOD (Food-101 [3]) rejection "
+        "tests; (iv) a nutrition lookup audit against the Indian Nutrient Databank (INDB) [11], [12] anchored in ICMR–NIN "
+        "IFCT 2017 [13]; and (v) open code, crawler queries, and SHA-256 split manifests."
     ))
 
     story.append(P("II. RELATED WORK", "h1"))
     story.append(P(
-        "Early wearable food logging was explored by Shroff et al. [13], who developed DiaWear using early neural "
+        "Early wearable food logging was explored by Shroff et al. [14], who developed DiaWear using early neural "
         "classification with contextual metadata. Bossard et al. [3] standardized food classification with Food-101 "
-        "(101 Western dishes; 50.76% random-forest top-1 accuracy). Subsequent CNN pipelines adopted ImageNet [14] "
-        "transfer learning via InceptionV3 [15], ResNet50 [7], MobileNetV2 [6], and EfficientNet [8], while Nutrition5k "
+        "(101 Western dishes; 50.76% random-forest top-1 accuracy). Subsequent CNN pipelines adopted ImageNet [15] "
+        "transfer learning via InceptionV3 [9], ResNet50 [7], MobileNetV2 [6], and EfficientNet [8], while Nutrition5k "
         "[16] incorporated depth cues to estimate portion mass directly."
     ))
     story.append(P(
@@ -290,7 +291,7 @@ def build_pdf(repo_url: str):
         "ResNet. Sathish et al. [19] reported 95.30% test accuracy using a custom CNN and image-processing calorie "
         "estimation. However, prior Indian food studies generally assume closed-set inputs without selective risk–coverage "
         "analysis [5], external far- and near-OOD rejection tests [4], same-split CPU latency comparisons, or validation "
-        "against Indian food composition tables [10], [12]."
+        "against Indian food composition tables [11], [13]."
     ))
 
     story.append(P("III. DATASET AND EXPLORATORY DATA ANALYSIS", "h1"))
@@ -306,7 +307,7 @@ def build_pdf(repo_url: str):
     ))
     story.append(P(
         "To test OOD rejection across two difficulty regimes, we assembled: (1) a <i>far-OOD</i> benchmark of 300 "
-        "non-food images sampled deterministically (<font face='Courier'>seed=0</font>) from MS COCO val2017 [9] after "
+        "non-food images sampled deterministically (<font face='Courier'>seed=0</font>) from MS COCO val2017 [10] after "
         "excluding <i>food</i>, <i>kitchen</i>, <i>appliance</i>, and <i>dining table</i> annotations; and (2) a harder "
         "<i>near-OOD</i> benchmark of 200 unsupported-cuisine images from the Food-101 [3] test split (distributed as the "
         "“validation” split of <font face='Courier'>ethz/food101</font> on Hugging Face; 20 images each from <i>pizza</i>, "
@@ -391,7 +392,7 @@ def build_pdf(repo_url: str):
     story.append(P("A. Preprocessing, Augmentation, and Two-Stage Training", "h2"))
     story.append(P(
         "Images are converted to RGB, resized to 224 × 224 pixels, and scaled per each backbone’s convention ([0, 1] for "
-        "MobileNetV2, channel-centered BGR for ResNet50, native [0, 255] for EfficientNetB3). Training batches apply "
+        "MobileNetV2, channel-centered BGR for ResNet50, native [0, 255] for EfficientNetB3, and [−1, 1] for InceptionV3). Training batches apply "
         "random rotation (±20°), zoom (±20%), horizontal flip, and shifts (±10%); validation and test sets are unaugmented. "
         "Inverse-frequency class weights (<i>w<sub>c</sub> = N / (17 N<sub>c</sub>)</i>) counteract the 3.02× imbalance."
     ))
@@ -402,8 +403,8 @@ def build_pdf(repo_url: str):
         "<font face='Courier'>Dense(17, softmax)</font> (2.43M parameters). Training uses Adam in two stages: (1) frozen "
         "backbone for up to 25 epochs (lr = 10<super>-3</super>, EarlyStopping patience 5, ReduceLROnPlateau patience 3) "
         "and (2) unfreezing the top 20 layers for up to 30 epochs (lr = 10<super>-5</super>, patience 7), checkpointing "
-        "best validation accuracy. Same-split ResNet50 [7] and EfficientNetB3 [8] baselines share the identical head, "
-        "6,502/713/535 split, augmentation, class weights, and two-stage schedule. All models are trained and benchmarked "
+        "best validation accuracy. Same-split ResNet50 [7], EfficientNetB3 [8], and InceptionV3 [9] baselines share the "
+        "identical head, 6,502/713/535 split, 224 × 224 input size, augmentation, class weights, and two-stage schedule. All models are trained and benchmarked "
         "on a CPU-only Windows workstation (Intel64 CPU; single-image latency measured on <font face='Courier'>/CPU:0</font> "
         "via 10 warm-ups and 100 timed runs at batch size 1; logs archived in <font face='Courier'>paper/baseline_training_logs.txt</font>)."
     ))
@@ -442,24 +443,26 @@ def build_pdf(repo_url: str):
     story.append(P(
         "Table II reports same-split test accuracy, macro-F1, parameter counts, and CPU latency (single run each). "
         "MobileNetV2 achieves accuracy comparable to EfficientNetB3 and ResNet50 (differences within the 95% confidence "
-        "interval; single run each) at 2.0–2.9× lower CPU latency (102.2 ms vs. 204.2 ms and 292.7 ms) and 4.5–9.8× fewer "
-        "parameters (2.43M vs. 10.99M and 23.86M)."
+        "interval; single run each) and exceeds standardized 224 × 224 InceptionV3 (81.68%, macro-F1 0.811; InceptionV3 "
+        "natively targets 299 × 299) at 2.0–2.9× lower CPU latency (102.2 ms vs. 204.2–292.7 ms) and 4.5–9.8× fewer "
+        "parameters (2.43M vs. 10.99–23.86M)."
     ))
 
     t2_data = [
         [Paragraph("Backbone", st["th"]), Paragraph("Test Acc.", st["th_c"]), Paragraph("Macro-F1", st["th_c"]), Paragraph("Params", st["th_r"]), Paragraph("CPU (ms)", st["th_r"])],
         [Paragraph("MobileNetV2 [6] (Ours)", st["td_b"]), Paragraph("85.79%", st["td_bc"]), Paragraph("0.851", st["td_bc"]), Paragraph("2.43M", st["td_br"]), Paragraph("102.2", st["td_br"])],
-        [Paragraph("ResNet50 [7]", st["td"]), Paragraph("84.67%", st["td_c"]), Paragraph("0.838", st["td_c"]), Paragraph("23.86M", st["td_r"]), Paragraph("204.2", st["td_r"])],
         [Paragraph("EfficientNetB3 [8]", st["td"]), Paragraph("85.79%", st["td_c"]), Paragraph("0.847", st["td_c"]), Paragraph("10.99M", st["td_r"]), Paragraph("292.7", st["td_r"])],
+        [Paragraph("ResNet50 [7]", st["td"]), Paragraph("84.67%", st["td_c"]), Paragraph("0.838", st["td_c"]), Paragraph("23.86M", st["td_r"]), Paragraph("204.2", st["td_r"])],
+        [Paragraph("InceptionV3 [9]", st["td"]), Paragraph("81.68%", st["td_c"]), Paragraph("0.811", st["td_c"]), Paragraph("22.08M", st["td_r"]), Paragraph("265.5", st["td_r"])],
     ]
-    cite_log.extend(["[6]", "[7]", "[8]"])
+    cite_log.extend(["[6]", "[8]", "[7]", "[9]"])
     t2_w = [1.34*inch, 0.56*inch, 0.55*inch, 0.52*inch, 0.56*inch]
     s2 = COL_W / sum(t2_w)
     t2_w = [w * s2 for w in t2_w]
     story.append(KeepTogether([
         P("TABLE II<br/>SAME-SPLIT MODEL COMPARISON ON 535 TEST IMAGES (SINGLE RUN EACH)", "tcap"),
         styled_table(t2_data, t2_w, highlight_rows=[1]),
-        P("Note: Identical 224×224 inputs and 6,502/713/535 split. Median single-image CPU latency on /CPU:0 (mean ± SD: 102.4±7.5, 204.8±11.0, and 296.1±19.2 ms).", "tfoot"),
+        P("Note: Identical 224×224 inputs (InceptionV3’s native size is 299×299) and 6,502/713/535 split. Median CPU latency on /CPU:0 (mean ± SD: 102.4±7.5, 296.1±19.2, 204.8±11.0, 273.8±36.0 ms).", "tfoot"),
     ]))
 
     story.append(P("C. Per-Class Performance and Confusion Analysis", "h2"))
@@ -515,7 +518,7 @@ def build_pdf(repo_url: str):
     story.append(P(
         "Table IV situates our study alongside verified literature (datasets and class counts differ, so accuracies are "
         "not directly comparable). Table V audits per-100 g energy entries in <font face='Courier'>nutrition.csv</font> "
-        "(USDA [22] and FatSecret [23]) against the peer-reviewed INDB [10], [11] (anchored in IFCT 2017 [12]). Eight of "
+        "(USDA [22] and FatSecret [23]) against the peer-reviewed INDB [11], [12] (anchored in IFCT 2017 [13]). Eight of "
         "our 16 dishes had direct single-recipe matches in the public INDB index; the remaining eight (<i>chai</i>, "
         "<i>jalebi</i>, <i>kaathi rolls</i>, <i>kadai paneer</i>, <i>kulfi</i>, <i>paani puri</i>, <i>pakode</i>, and "
         "<i>samosa</i>) could not be matched 1-to-1 because they were either absent as direct generic recipe entries or "
@@ -557,7 +560,7 @@ def build_pdf(repo_url: str):
     s5 = COL_W / sum(t5_w)
     t5_w = [w * s5 for w in t5_w]
     story.append(KeepTogether([
-        P("TABLE V<br/>PER-100 G ENERGY VALIDATION AGAINST INDB [10], [11] (8 MATCHED DISHES)", "tcap"),
+        P("TABLE V<br/>PER-100 G ENERGY VALIDATION AGAINST INDB [11], [12] (8 MATCHED DISHES)", "tcap"),
         styled_table(t5_data, t5_w, total_rows=[9], extra_cmds=[("SPAN", (0, 9), (2, 9))]),
         Spacer(1, 3),
     ]))
@@ -592,7 +595,7 @@ def build_pdf(repo_url: str):
     story.append(P(
         "We demonstrated a lightweight, CPU-deployable Indian food recognition and per-100 g nutritional lookup system "
         "built with MobileNetV2 transfer learning and deployed in Streamlit. On the same split, MobileNetV2 delivers "
-        "accuracy comparable to ResNet50 and EfficientNetB3 at 2.0–2.9× lower CPU latency, while 75% softmax thresholding "
+        "accuracy comparable to ResNet50 and EfficientNetB3 and ahead of 224 × 224 InceptionV3 at 2.0–2.9× lower CPU latency, while 75% softmax thresholding "
         "strongly curbs far-OOD non-food false accepts but leaves near-OOD unsupported cuisines challenging without "
         "vision-language verification. Our post-hoc duplicate and INDB nutrition audits further expose residual web-crawl "
         "overlap and recipe-driven calorie variance."
@@ -615,13 +618,13 @@ def build_pdf(repo_url: str):
         "[6] M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L.-C. Chen, “MobileNetV2: Inverted residuals and linear bottlenecks,” in <i>Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2018, pp. 4510–4520.",
         "[7] K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for image recognition,” in <i>Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2016, pp. 770–778.",
         "[8] M. Tan and Q. V. Le, “EfficientNet: Rethinking model scaling for convolutional neural networks,” in <i>Proc. Int. Conf. Mach. Learn. (ICML)</i>, 2019, pp. 6105–6114.",
-        "[9] T.-Y. Lin et al., “Microsoft COCO: Common objects in context,” in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2014, pp. 740–755.",
-        "[10] A. Vijayakumar, H. B. Dubasi, A. Awasthi, and L. M. Jaacks, “Development of an Indian food composition database,” <i>Curr. Dev. Nutr.</i>, vol. 8, no. 7, p. 103790, Jul. 2024.",
-        "[11] A. Vijayakumar, H. B. Dubasi, A. Awasthi, and L. M. Jaacks, “Corrigendum to ‘Development of an Indian food composition database’,” <i>Curr. Dev. Nutr.</i>, vol. 9, no. 5, p. 107450, May 2025, doi: 10.1016/j.cdnut.2025.107450.",
-        "[12] T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah, <i>Indian Food Composition Tables (IFCT) 2017</i>. Hyderabad, India: National Institute of Nutrition, ICMR, 2017.",
-        "[13] G. Shroff, A. Smailagic, and D. P. Siewiorek, “Wearable context-aware food recognition for calorie monitoring,” in <i>Proc. IEEE Int. Symp. Wearable Comput. (ISWC)</i>, 2008, pp. 119–120.",
-        "[14] J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, “ImageNet: A large-scale hierarchical image database,” in <i>Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2009, pp. 248–255.",
-        "[15] C. Szegedy, V. Vanhoucke, S. Ioffe, J. Shlens, and Z. Wojna, “Rethinking the Inception architecture for computer vision,” in <i>Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2016, pp. 2818–2826.",
+        "[9] C. Szegedy, V. Vanhoucke, S. Ioffe, J. Shlens, and Z. Wojna, “Rethinking the Inception architecture for computer vision,” in <i>Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2016, pp. 2818–2826.",
+        "[10] T.-Y. Lin et al., “Microsoft COCO: Common objects in context,” in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2014, pp. 740–755.",
+        "[11] A. Vijayakumar, H. B. Dubasi, A. Awasthi, and L. M. Jaacks, “Development of an Indian food composition database,” <i>Curr. Dev. Nutr.</i>, vol. 8, no. 7, p. 103790, Jul. 2024.",
+        "[12] A. Vijayakumar, H. B. Dubasi, A. Awasthi, and L. M. Jaacks, “Corrigendum to ‘Development of an Indian food composition database’,” <i>Curr. Dev. Nutr.</i>, vol. 9, no. 5, p. 107450, May 2025, doi: 10.1016/j.cdnut.2025.107450.",
+        "[13] T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah, <i>Indian Food Composition Tables (IFCT) 2017</i>. Hyderabad, India: National Institute of Nutrition, ICMR, 2017.",
+        "[14] G. Shroff, A. Smailagic, and D. P. Siewiorek, “Wearable context-aware food recognition for calorie monitoring,” in <i>Proc. IEEE Int. Symp. Wearable Comput. (ISWC)</i>, 2008, pp. 119–120.",
+        "[15] J. Deng, W. Dong, R. Socher, L.-J. Li, K. Li, and L. Fei-Fei, “ImageNet: A large-scale hierarchical image database,” in <i>Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2009, pp. 248–255.",
         "[16] Q. Thames et al., “Nutrition5k: Towards automatic nutritional understanding of generic food,” in <i>Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)</i>, 2021, pp. 8903–8911.",
         "[17] P. Pandey, A. Deepthi, B. Mandal, and N. B. Puhan, “FoodNet: Recognizing foods using ensemble of deep networks,” <i>IEEE Signal Process. Lett.</i>, vol. 24, no. 12, pp. 1758–1762, Dec. 2017.",
         "[18] J. R. Rajayogi, G. Manjunath, and G. Shobha, “Indian food image classification with transfer learning,” in <i>Proc. IEEE Int. Conf. Comput. Syst. Inf. Technol. Sustain. Solut. (CSITSS)</i>, 2019, pp. 1–4.",

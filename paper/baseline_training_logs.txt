@@ -27,7 +27,14 @@ Hardware: CPU-only Windows 11 workstation (Intel64 Family 6 Model 186 Stepping 2
    - Final test accuracy (535 images): 85.79% (Macro-F1: 0.8474)
    - CPU single-image latency (10 warmups, 100 runs): median 292.7 ms, mean 296.1 +/- 19.2 ms
 
-4. MobileNetV2 Auxiliary Multi-Seed Runs (cached-feature Stage 1 + early-stopped Stage 2; 3 seeds)
+4. InceptionV3 (Same-split single run: model/inceptionv3_imagenet_baseline.keras, standardized 224x224 input)
+   - Total parameters: 22,075,441 (22.08M)
+   - Stage 1 best validation accuracy: 65.08% (early stopping epoch 11, restored epoch 6)
+   - Stage 1 + Stage 2 runtime: 23.01 min (CPU; Stage 2 ran 9 epochs with early stopping)
+   - Final test accuracy (535 images): 81.68% (437/535; Macro-F1: 0.8114)
+   - CPU single-image latency (10 warmups, 100 runs): median 265.5 ms, mean 273.8 +/- 36.0 ms
+
+5. MobileNetV2 Auxiliary Multi-Seed Runs (cached-feature Stage 1 + early-stopped Stage 2; 3 seeds)
    - Seed 0: 81.50% acc, 0.8073 macro-F1 (7.1 min)
    - Seed 1: 80.75% acc, 0.7976 macro-F1 (7.3 min)
    - Seed 2: 83.55% acc, 0.8260 macro-F1 (7.3 min)
